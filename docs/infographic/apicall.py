@@ -12,7 +12,11 @@
                   decide는 BFF의 판단 시간, wake_check는 깨우기 API 확인 시간의 중앙값이다. decider_ms는 BFF 파드에서 ask_decider를 부른 Decider 왕복 20건의 범위다(2026-11-24, v2 12B, docs/05-decider.md).
                   fixed_cost_usd_per_hour는 2026-11-15의 추정(docs/07-bff.md)에 Decider 노드의 가격 차이를 더한 값이다(docs/05-decider.md의 "비용").
   s1              docs/08-results.md 3절과 results/2026-11-14-slo/<모델>/S1_chat_c1.json (입력 256, 출력 128, 동시성 1)
-  메모리          docs/03-vllm.md (기동 로그)
+                  Gemma의 running_max는 KV 캐시를 7.15GiB로 고정한 서빙 구성에서 2026-12-05에 잰 S1의 값이다
+                  (docs/08-results.md 3절의 "Gemma의 구성 비교", results/2026-12-05-slo-gemma-variants/kv-fixed/engine-state.json).
+                  2026-11-14의 5.37GiB 파드에서는 45건이었다.
+  메모리          docs/03-vllm.md (기동 로그). Gemma의 KV 캐시는 2026-12-05부터 --kv-cache-memory-bytes로 고정한 값이다
+                  (results/2026-12-05-gemma-kv-fixed/startup-k8s-gemma.log: 7.15GiB, 45,321토큰)
   Decider, 비용   docs/07-bff.md
   우선순위        docs/08-results.md 4절
   웹 검색         docs/10-web-search.md (작업 장비에서 잰 값과, 배포 뒤 BFF가 잰 검색 시간)
@@ -29,9 +33,9 @@ M = {
         "edge": 1.8, "cloudfront": 5.0, "alb": 1.6, "bff": 0.1, "decide": 0.1, "gateway": 9.7,
         "vllm_ttft": 63.2, "queue": 0.0, "prefill": 58.8, "headers": 19.8, "first_content": 81.9,
         "s1": {"ttft": 81.3, "ttft_p99": 86.6, "itl": 54.0, "itl_p99": 57.7, "tpot": 53.91, "e2e": 6927.8,
-               "tokens_per_s": 18.5, "running_max": 45},
+               "tokens_per_s": 18.5, "running_max": 61},
         "s4_ttft_p99": 1093.2,
-        "weights_gib": 30.63, "kv_gib": 5.37, "kv_tokens": 34052, "max_model_len": 16384,
+        "weights_gib": 30.63, "kv_gib": 7.15, "kv_tokens": 45321, "max_model_len": 16384,
     },
     "qwen": {
         "name": "Qwen3.8-27B",
@@ -226,7 +230,9 @@ T = dict(
     ],
     legend=[("Routing / Control", "purple"), ("Compute / Inference", "blue"), ("Memory / Cache", "yellow"),
             ("Latency / Cost", "orange"), ("Notes / Caveats", "pink")],
-    note="서울 리전 측정, 구간 값은 2026-11-15에 요청 1건씩 보낸 중앙값, S1은 2026-11-14의 입력 256, 출력 128토큰, 동시성 1",
+    # 각주는 왼쪽의 범례(오른쪽 끝이 x=826쯤)와 한 줄에 놓인다. 폭이 1,020을 넘으면 범례와 겹친다.
+    note=("서울 리전 측정, 구간 값은 2026-11-15에 요청 1건씩 보낸 중앙값, S1은 2026-11-14의 입력 256, 출력 128토큰, 동시성 1, "
+          "Gemma의 KV 캐시와 동시 실행 한도는 2026-12-05"),
 )
 
 T_EN = dict(
@@ -347,8 +353,8 @@ T_EN = dict(
     ],
     legend=[("Routing / Control", "purple"), ("Compute / Inference", "blue"), ("Memory / Cache", "yellow"),
             ("Latency / Cost", "orange"), ("Notes / Caveats", "pink")],
-    note=("Measured in the Seoul Region. Segment values: median of single requests, 2026-11-15. "
-          "S1 (2026-11-14): 256 input, 128 output tokens, concurrency 1"),
+    note=("Seoul Region. Segments: median of single requests, 2026-11-15. S1 (2026-11-14): 256 in, 128 out, concurrency 1. "
+          "Gemma KV cache, concurrency limit: 2026-12-05"),
 )
 
 TEXT = {"ko": T, "en": T_EN}

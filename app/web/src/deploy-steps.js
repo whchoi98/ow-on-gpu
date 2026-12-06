@@ -2,6 +2,7 @@
 // 화면과 무관한 자료만 둔다.
 //
 // 수치는 2026-11-14와 2026-11-15에 서울 리전에서 잰 값이고, 단계마다 적은 문서에서 옮겼다.
+// 2026-12-05에 바뀐 것: 2단계의 적재 Job 노드(Public 서브넷의 NodePool, ADR-003), 3단계의 Gemma KV 캐시 고정(docs/08-results.md 3절).
 //   0단계  docs/00-versions.md           5단계  docs/05-decider.md
 //   2단계  jobs/model-sync/README.md     6단계  docs/06-sleep.md
 //   3단계  docs/03-vllm.md               7단계  docs/07-bff.md
@@ -71,8 +72,8 @@ export const DEPLOY = localized(() => ({
       ),
       points: [
         tr(
-          'VPC는 10.200.0.0/16이고 4개 AZ에 Public, Private, Isolated 서브넷을 둡니다. 워크로드는 Private 서브넷에서 실행합니다.',
-          'The VPC is 10.200.0.0/16 with public, private, and isolated subnets in four AZs. Workloads run in the private subnets.',
+          'VPC는 10.200.0.0/16이고 4개 AZ에 Public, Private, Isolated 서브넷을 둡니다. 워크로드는 Private 서브넷에서 실행하고 적재 Job의 노드만 Public 서브넷에 띄웁니다(2단계).',
+          'The VPC is 10.200.0.0/16 with public, private, and isolated subnets in four AZs. Workloads run in the private subnets, and only the node of the sync Job starts in a public subnet (step 2).',
         ),
         tr(
           'NodePool은 gemma-od, qwen-od(g6e.4xlarge), decider(g6e.xlarge), system(CPU)입니다. GPU NodePool에는 taint를 두고 GPU 1장까지만 허용합니다.',
@@ -121,12 +122,19 @@ export const DEPLOY = localized(() => ({
           '가중치를 로컬 디스크에 쌓지 않습니다. 파일 8개를 동시에 처리합니다.',
           'Weights are never staged on local disk. Eight files are processed at a time.',
         ),
+        tr(
+          '2026-12-05부터 Job은 전용 NodePool model-sync가 Public 서브넷에 띄운 노드에서 실행합니다. Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않고 ' +
+            'S3로 올리는 트래픽은 S3 게이트웨이 엔드포인트를 탑니다. 노드는 비면 5분 뒤에 회수됩니다.',
+          'Since 2026-12-05 the Job runs on a node that the dedicated NodePool model-sync starts in a public subnet. The download from Hugging Face does not pass through a NAT gateway, ' +
+            'and the upload to S3 uses the S3 gateway endpoint. The node is reclaimed five minutes after it is empty.',
+        ),
       ],
-      command: 'kubectl apply -k jobs/model-sync\nkubectl -n model-jobs logs -f job/model-sync',
+      command: 'kubectl apply -k k8s/model-sync\nkubectl apply -k jobs/model-sync\nkubectl -n model-jobs logs -f job/model-sync',
       rows: [
         [tr('처음 올린 양 (2026-11-14)', 'First upload (2026-11-14)'), tr('모델 4종, 객체 73개, 69.8GiB', '4 models, 73 objects, 69.8GiB')],
         [tr('걸린 시간', 'Duration'), tr('491초', '491s')],
         [tr('Decider v2 추가 (2026-11-24)', 'Decider v2 added (2026-11-24)'), tr('객체 13개, 22.3GiB, 315초', '13 objects, 22.3GiB, 315s')],
+        [tr('Public 서브넷 노드에서 재실행 (2026-12-05)', 'Rerun on a public subnet node (2026-12-05)'), tr('70초, 45개 모두 건너뜀', '70s, all 45 objects skipped')],
       ],
       doc: 'jobs/model-sync/README.md',
     },
@@ -149,6 +157,10 @@ export const DEPLOY = localized(() => ({
           'Qwen failed to start at --gpu-memory-utilization 0.85, which left only 0.24GiB for the KV cache, and started at 0.90.',
         ),
         tr(
+          'Gemma는 2026-12-05부터 --kv-cache-memory-bytes로 KV 캐시를 7.15GiB로 고정합니다. --gpu-memory-utilization 0.90에서는 compile을 한 기동이 5.37GiB, compile 캐시를 복원한 기동이 7.15GiB로 달랐습니다.',
+          'Since 2026-12-05 Gemma fixes its KV cache at 7.15GiB with --kv-cache-memory-bytes. At --gpu-memory-utilization 0.90 it was 5.37GiB when the engine compiled at start and 7.15GiB when it restored the compile cache.',
+        ),
+        tr(
           'initContainer가 S3의 compile 캐시를 노드의 hostPath로 내려받습니다. 첫 기동 뒤에는 캐시 게시 Job이 캐시를 S3에 올립니다.',
           'An initContainer downloads the compile cache from S3 to a hostPath on the node. After the first start, a cache-publish Job uploads the cache to S3.',
         ),
@@ -161,7 +173,7 @@ export const DEPLOY = localized(() => ({
       rows: [
         [tr('가중치 로드', 'Weight load'), tr('Gemma 19.1초, Qwen 34.3초', 'Gemma 19.1s, Qwen 34.3s')],
         [tr('가중치의 GPU 메모리', 'GPU memory for weights'), 'Gemma 30.63GiB, Qwen 34.39GiB'],
-        [tr('KV 캐시', 'KV cache'), tr('Gemma 5.37GiB (34,052토큰), Qwen 2.46GiB (42,780토큰)', 'Gemma 5.37GiB (34,052 tokens), Qwen 2.46GiB (42,780 tokens)')],
+        [tr('KV 캐시', 'KV cache'), tr('Gemma 7.15GiB (45,321토큰), Qwen 2.46GiB (42,780토큰)', 'Gemma 7.15GiB (45,321 tokens), Qwen 2.46GiB (42,780 tokens)')],
       ],
       doc: 'docs/03-vllm.md',
     },
@@ -415,9 +427,11 @@ export const DEPLOY = localized(() => ({
       value: tr('토큰 간격 54ms', '54ms between tokens'),
       text: tr(
         'SLO는 TTFT p99 500ms와 ITL p99 50ms를 함께 만족하는 것입니다. Gemma FP8-dynamic은 토큰 간격이 54ms여서 동시성 1에서도 ' +
-          'ITL 기준을 넘고, 두 기준을 함께 만족하는 동시성이 없었습니다.',
+          'ITL 기준을 넘고, 두 기준을 함께 만족하는 동시성이 없었습니다. 2026-12-05에 MTP assistant를 붙인 구성과 NVFP4 체크포인트도 측정했지만 ' +
+          '두 기준을 함께 만족한 구성은 없었습니다.',
         'The SLO is TTFT p99 of 500ms together with ITL p99 of 50ms. Gemma FP8-dynamic takes 54ms between tokens, so it misses the ITL ' +
-          'target even at concurrency 1, and no concurrency level met both.',
+          'target even at concurrency 1, and no concurrency level met both. On 2026-12-05 we also measured a setup with an MTP assistant and an ' +
+          'NVFP4 checkpoint, and neither met both targets.',
       ),
       doc: 'docs/08-results.md',
     },

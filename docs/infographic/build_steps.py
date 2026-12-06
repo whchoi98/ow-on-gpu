@@ -9,7 +9,8 @@
 
 단계별로 만든 것의 근거
   1단계  infra/cdk-vpc, infra/terraform(eks.tf, karpenter.tf, storage.tf), k8s/base
-  2단계  jobs/model-sync          6단계  k8s/sleep-controller
+  2단계  jobs/model-sync, k8s/model-sync(2026-12-05에 더한 Public 서브넷의 NodePool)
+  6단계  k8s/sleep-controller
   3단계  k8s/gemma, k8s/qwen, jobs/cache-publish    7단계  infra/terraform(app.tf, bff_eks.tf), k8s/bff, app/bff, app/web
   4단계  k8s/gateway              8단계  infra/terraform/observability.tf, k8s/observability, bench/
   5단계  k8s/decider              웹 검색  docs/10-web-search.md (8단계 뒤, 2026-11-15)
@@ -50,7 +51,7 @@ T = dict(
     steps=[
         ("0", "사전 확인", "읽기 전용 조회", "버전 조합, 체크포인트, 할당량 확인 (리소스 없음)", "done"),
         ("1", "네트워크와 EKS 기반", "CDK, Terraform, kubectl", "VPC, EKS, Karpenter NodePool, 모델 버킷, Pod Identity", "done"),
-        ("2", "모델 적재", "kubectl, Job", "Hugging Face에서 S3로 모델 3종 적재", "done"),
+        ("2", "모델 적재", "kubectl, Job", "Hugging Face에서 S3로 모델 3종 적재, Public 서브넷의 전용 NodePool", "done"),
         ("3", "vLLM 배포", "kubectl", "Gemma와 Qwen 파드, compile 캐시 게시와 복원", "done"),
         ("4", "GAIE와 게이트웨이", "kubectl, Helm", "내부 NLB, agentgateway, EPP, InferencePool", "done"),
         ("5", "Strands Decider 12B", "Terraform, kubectl, Docker", "Decider 이미지 빌드, 파드, 게이트웨이의 /decide 경로", "done"),
@@ -61,7 +62,7 @@ T = dict(
         ("9", "정리", "스크립트, Terraform, CDK", "전체 리소스를 만든 순서의 반대로 삭제", "todo"),
     ],
     note=("2026-11-14 서울 리전에서 0~8단계 적용, 웹 검색은 2026-11-15에 BFF의 도구로 추가, "
-          "BFF는 2026-11-15에 ECS Fargate에서 EKS 파드로 이관, "
+          "BFF는 2026-11-15에 ECS Fargate에서 EKS 파드로 이관, 적재 Job은 2026-12-05에 Public 서브넷의 NodePool로 이동, "
           "브라우저와 Hugging Face, Image registry는 이 환경 밖의 요소라 번호 없음"),
 )
 
@@ -78,7 +79,7 @@ T_EN = dict(
     steps=[
         ("0", "Preflight", "Read-only queries", "Version matrix, checkpoints, quotas checked (no resources)", "done"),
         ("1", "Network and EKS base", "CDK, Terraform, kubectl", "VPC, EKS, Karpenter NodePools, model bucket, Pod Identity", "done"),
-        ("2", "Model sync", "kubectl, Job", "3 models from Hugging Face to S3", "done"),
+        ("2", "Model sync", "kubectl, Job", "3 models from Hugging Face to S3, on a NodePool in public subnets", "done"),
         ("3", "vLLM deployment", "kubectl", "Gemma and Qwen pods, compile cache publish and restore", "done"),
         ("4", "GAIE and gateway", "kubectl, Helm", "Internal NLB, agentgateway, EPP, InferencePools", "done"),
         ("5", "Strands Decider 12B", "Terraform, kubectl, Docker", "Decider image build, pod, /decide route on the gateway", "done"),
@@ -89,7 +90,7 @@ T_EN = dict(
         ("9", "Cleanup", "Script, Terraform, CDK", "Delete every resource in reverse order of creation", "todo"),
     ],
     note=("Steps 0~8 applied 2026-11-14 in the Seoul Region. Web search added 2026-11-15 as a BFF tool. "
-          "BFF moved from ECS Fargate to EKS pods 2026-11-15. "
+          "BFF moved from ECS Fargate to EKS pods 2026-11-15. Sync Job in a public subnet since 2026-12-05. "
           "The browser, Hugging Face, and the image registry are outside this environment and carry no number"),
 )
 

@@ -4,7 +4,8 @@
 // 수치는 2026-11-14에 이 환경에서 시나리오마다 한 번 잰 값이다.
 //   1~4번: docs/08-results.md 1절 "콜드 스타트 구간 분해"의 Gemma, Qwen 구간 표
 //   5번:   docs/08-results.md 2절 "구간별 TTFT"의 표(요청 1건씩 20건의 중앙값)
-//   0번:   results/2026-11-14-model-sync/summary.jsonl
+//   0번:   results/2026-11-14-model-sync/summary.jsonl. Job의 노드는 2026-12-05부터 Public 서브넷의 전용 NodePool이다
+//          (docs/decisions/ADR-003-model-sync-on-public-subnet.md, results/2026-12-05-model-sync-public-subnet)
 //   웹 검색: docs/10-web-search.md (작업 장비에서 us-east-1의 InvokeWebSearch를 6회 부른 시간. 배포 뒤 BFF가 잰 값은 요청 8건에서 485~662ms)
 import { localized, tr } from './i18n.js';
 
@@ -35,15 +36,23 @@ export const STEPS = localized(() => [
     values: { sync: tr('491초, 1회', '491s, once'), s3: tr('4종 69.8GiB', '4 models 69.8GiB') },
     text: tr(
       '모델 적재 Job(model-sync)이 Hugging Face의 체크포인트를 받는 대로 s5cmd로 모델 버킷에 올리고 파일마다 해시를 확인합니다. ' +
-        '처음 한 번만 실행합니다. 그 뒤로 서빙 파드는 Hugging Face가 아닌 S3에서만 읽습니다.',
+        '처음 한 번만 실행합니다. 그 뒤로 서빙 파드는 Hugging Face가 아닌 S3에서만 읽습니다. ' +
+        'Job은 Public 서브넷의 전용 노드에서 실행합니다. Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않고 ' +
+        'S3로 올리는 트래픽은 S3 게이트웨이 엔드포인트를 탑니다.',
       'The model sync Job (model-sync) streams the Hugging Face checkpoints to the model bucket with s5cmd as it downloads them and ' +
-        'checks the hash of every file. It runs only once. After that, serving pods read from S3 and never from Hugging Face.',
+        'checks the hash of every file. It runs only once. After that, serving pods read from S3 and never from Hugging Face. ' +
+        'The Job runs on a dedicated node in a public subnet. The download from Hugging Face does not pass through a NAT gateway, ' +
+        'and the upload to S3 uses the S3 gateway endpoint.',
     ),
     rows: [
       [tr('모델 4종, 객체 73개', '4 models, 73 objects'), '69.8GiB'],
       [tr('적재에 걸린 시간', 'Sync duration'), tr('491초', '491s')],
+      [tr('Job의 노드 (2026-12-05부터)', 'Job node (since 2026-12-05)'), tr('Public 서브넷, NAT 미경유', 'Public subnet, bypasses NAT')],
     ],
-    note: tr('2026년 11월 14일에 한 번 실행한 결과입니다.', 'From a single run on November 14, 2026.'),
+    note: tr(
+      '크기와 시간은 2026년 11월 14일에 한 번 실행한 결과입니다. 그때 Job은 Private 서브넷의 노드에서 NAT 게이트웨이를 거쳐 받았습니다.',
+      'Size and duration are from a single run on November 14, 2026. At that time the Job ran on a private subnet node and downloaded through a NAT gateway.',
+    ),
   },
   {
     n: 1,

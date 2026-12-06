@@ -17,6 +17,8 @@
 수치는 이 환경에서 잰 값이다. Decider 판단만 2026-11-24(v2 12B, g6e.xlarge)의 값이고 나머지는 2026-11-14와 2026-11-15의 값이다.
   구간별 시간과 기동 구간: docs/08-results.md 1절, 2절
   모델 적재: results/2026-11-14-model-sync/summary.jsonl
+             Job의 노드는 2026-12-05부터 Public 서브넷의 전용 NodePool이다(docs/decisions/ADR-003-model-sync-on-public-subnet.md,
+             results/2026-12-05-model-sync-public-subnet). 그날은 받을 파일이 없어 시간과 크기는 2026-11-14의 값을 그대로 둔다
   Decider 판단: docs/05-decider.md (BFF 파드에서 ask_decider를 부른 20건의 범위 143.8~159.9ms)
   깨우기: docs/07-bff.md
   웹 검색: docs/10-web-search.md (작업 장비에서 us-east-1을 6회 부른 시간. 배포 뒤 BFF가 잰 값은 docs/10-web-search.md)
@@ -59,7 +61,7 @@ NODES = {
     "s3": (7, 1, S3, "S3 모델 버킷", "가중치, compile 캐시", "4종 69.8GiB"),
     "identity": (7, 2, "service/AWS-Identity-and-Access-Management", "Pod Identity", "서비스 계정별 S3 역할", ""),
     "hf": (8, 0, "resource/Internet", "Hugging Face", "모델 저장소 원본", ""),
-    "sync": (8, 1, EKS, "모델 적재 Job", "model-sync, s5cmd", "491초, 1회"),
+    "sync": (8, 1, EKS, "모델 적재 Job", "Public 서브넷, s5cmd", "491초, 1회"),
     "amp": (8, 2, "service/Amazon-Managed-Service-for-Prometheus", "AMP", "Prometheus agent 수집", "수집 대상 8개"),
 }
 
@@ -82,7 +84,7 @@ NODES_EN_TEXT = {
     "s3": ("Model bucket", "Weights and caches", "4 models 69.8GiB"),
     "identity": ("Pod Identity", "S3 role per SA", ""),
     "hf": ("Hugging Face", "Source model repos", ""),
-    "sync": ("Model sync Job", "model-sync, s5cmd", "491s, once"),
+    "sync": ("Model sync Job", "Public subnet, s5cmd", "491s, once"),
     "amp": ("AMP", "Prometheus agent", "8 scrape targets"),
 }
 NODES_EN = {name: (*NODES[name][:3], *NODES_EN_TEXT[name]) for name in NODES}
@@ -100,7 +102,7 @@ T = dict(
     # 구역 이름, 첫 노드, 마지막 노드
     captions=[("요청 경로, 5번", "user", "decider"), ("모델과 이미지 공급, 0~4번", "registry", "hf")],
     # 선에 붙이는 말. jwks_dx는 "공개 키" 글자를 세로선 왼쪽으로 옮기는 거리(글자 폭에 맞춘다)
-    edge=dict(login="로그인", jwks="공개 키", s3="S3 권한", metrics="지표 수집", direct="Service 직접 호출"),
+    edge=dict(login="로그인", jwks="공개 키", s3="S3 권한", metrics="지표 수집", direct="Service 직접 호출", nat="NAT 미경유"),
     jwks_dx=52,
     karpenter=("Karpenter NodePool", "gemma-od, qwen-od"),
     # BFF와 Web Search 사이: 선 위아래의 짧은 말과, 위쪽 띠에 적는 한 줄
@@ -144,7 +146,7 @@ T = dict(
         "웹 검색: BFF 파드 역할만 InvokeWebSearch 허용, 민감 요청에는 도구 제외",
     ],
     note=("서울 리전 측정(0~4번 2026-11-14, 5번과 구간 표 2026-11-15, Decider 판단 2026-11-24), g6e.4xlarge 2대와 g6e.xlarge 1대, 1~4번은 Gemma 콜드 스타트의 기준 구성과 최적화 구성, "
-          "5번은 Gemma와 Qwen, 웹 검색 시간은 작업 장비(서울)에서 us-east-1 호출 6회의 범위"),
+          "5번은 Gemma와 Qwen, 웹 검색 시간은 작업 장비(서울)에서 us-east-1 호출 6회의 범위, 적재 Job의 Public 서브넷 노드는 2026-12-05 적용"),
 )
 
 T_EN = dict(
@@ -159,7 +161,8 @@ T_EN = dict(
     zone="GPU node g6e.4xlarge",
     # 번호는 그림의 번호 배지를 가리킨다. "step"이라고 쓰면 API 호출 보기의 단계 번호와 헷갈린다.
     captions=[("Request path, badge 5", "user", "decider"), ("Model and image supply, badges 0~4", "registry", "hf")],
-    edge=dict(login="Sign-in", jwks="Public keys", s3="S3 access", metrics="Metrics", direct="Direct Service call"),
+    edge=dict(login="Sign-in", jwks="Public keys", s3="S3 access", metrics="Metrics", direct="Direct Service call",
+              nat="Bypasses NAT"),
     jwks_dx=70,
     karpenter=("Karpenter NodePool", "gemma-od, qwen-od"),
     search=("Tool call", "Results",
@@ -199,8 +202,10 @@ T_EN = dict(
         "Qwen pod: NetworkPolicy allows gateway, EPP, and wake API only",
         "Web search: BFF pod role only, no tool on sensitive requests",
     ],
-    note=("Seoul Region, two g6e.4xlarge and one g6e.xlarge. Steps 0~4 measured 2026-11-14, step 5 and the segment table 2026-11-15, the Decider 2026-11-24. Steps 1~4: Gemma cold start, "
-          "baseline and optimized. Step 5: Gemma and Qwen. Web search: range of 6 us-east-1 calls from the work machine (Seoul)"),
+    # 각주는 한 줄이다. 오른쪽 끝(1872)에 맞추므로 폭이 1872를 넘으면 캔버스 밖으로 나간다.
+    note=("Seoul, 2 x g6e.4xlarge and 1 x g6e.xlarge. Steps 0~4: 2026-11-14, step 5 and segment table: 2026-11-15, Decider: 2026-11-24. "
+          "Steps 1~4: Gemma cold start, baseline and optimized. Step 5: Gemma and Qwen. Web search: 6 us-east-1 calls from Seoul. "
+          "Sync Job in a public subnet since 2026-12-05"),
 )
 
 TEXT = {"ko": (NODES, T), "en": (NODES_EN, T_EN)}
@@ -315,7 +320,11 @@ def layout(g):
         ], None, True),
         "cf-pages": ([s("cf", "bottom"), s("pages", "top")], True, None, None),
         # 모델과 이미지를 대는 쪽
-        "hf-sync": ([s("hf", "bottom"), s("sync", "top")], False, None, None),
+        # 적재 Job은 Public 서브넷의 노드에서 돌아 Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않는다.
+        # 라벨은 선의 왼쪽, 0번 배지 옆에 둔다. 오른쪽은 그림의 끝이라 자리가 없다.
+        "hf-sync": ([s("hf", "bottom"), s("sync", "top")], False, T["edge"]["nat"],
+                    (s("hf", "bottom")[0] - 18 * k - rw(T["edge"]["nat"], F(11.5, k)),
+                     (s("hf", "bottom")[1] + s("sync", "top")[1]) / 2 + 4 * k)),
         "sync-s3": ([s("sync", "left"), s("s3", "right")], False, None, None),
         "karpenter-gpu": ([s("karpenter", "bottom"), s("gpu", "top")], False, None, None),
         "registry-gpu": ([s("registry", "left", -14), (zone[0] + zone[2], s("registry", "left", -14)[1])],

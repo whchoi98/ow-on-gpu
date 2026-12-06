@@ -72,8 +72,9 @@ LLM API 호출 한 건이 거치는 여덟 단계를 한 장의 인포그래픽�
 | 값 | 출처 |
 |---|---|
 | 구간별 시간(사용자와 엣지 사이, CloudFront, ALB, BFF, 게이트웨이, vLLM, Prefill, 대기열, 응답 헤더, 첫 내용) | `docs/08-results.md` 2절의 "2026-11-15 재측정"(BFF를 EKS 파드로 옮긴 뒤). CloudFront를 거쳐 모델마다 20건을 하나씩 보낸 중앙값 |
-| TTFT, Chunk 간격, 토큰당 시간, 전체 시간, 초당 토큰, 동시에 실행한 요청 수 | `docs/08-results.md` 3절의 S1(입력 256, 출력 128, 동시성 1)과 `results/2026-11-14-slo/<모델>/S1_chat_c1.json` |
-| 가중치와 KV 캐시 크기, 사용 가능한 GPU 메모리 | `docs/03-vllm.md`의 기동 로그 |
+| TTFT, Chunk 간격, 토큰당 시간, 전체 시간, 초당 토큰 | `docs/08-results.md` 3절의 S1(입력 256, 출력 128, 동시성 1)과 `results/2026-11-14-slo/<모델>/S1_chat_c1.json` |
+| 동시에 실행한 요청 수 | Qwen은 위와 같은 2026-11-14의 S1(3건). Gemma는 KV 캐시를 7.15GiB로 고정한 서빙 구성에서 2026-12-05에 잰 S1(61건). `docs/08-results.md` 3절의 "Gemma의 구성 비교"와 `results/2026-12-05-slo-gemma-variants/kv-fixed/engine-state.json`. 2026-11-14의 5.37GiB 파드에서는 45건 |
+| 가중치와 KV 캐시 크기, 사용 가능한 GPU 메모리 | `docs/03-vllm.md`의 기동 로그. Gemma의 KV 캐시(7.15GiB)는 2026-12-05부터 `--kv-cache-memory-bytes`로 고정한 값(`results/2026-12-05-gemma-kv-fixed/startup-k8s-gemma.log`) |
 | Decider 판단 시간(BFF 파드에서 `ask_decider`를 부른 왕복 20건의 범위, 2026-11-24) | `docs/05-decider.md` |
 | 고정 비용 | `docs/07-bff.md`의 "비용"(2026-11-15)에 Decider 노드의 가격 차이를 더한 값. `docs/05-decider.md`의 "비용" |
 | 우선순위별 상담 TTFT | `docs/08-results.md` 4절 |

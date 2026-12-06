@@ -78,12 +78,12 @@ export default {
         "tpot": 53.91,
         "e2e": 6927.8,
         "tokens_per_s": 18.5,
-        "running_max": 45
+        "running_max": 61
       },
       "s4_ttft_p99": 1093.2,
       "weights_gib": 30.63,
-      "kv_gib": 5.37,
-      "kv_tokens": 34052,
+      "kv_gib": 7.15,
+      "kv_tokens": 45321,
       "max_model_len": 16384
     },
     "qwen": {
