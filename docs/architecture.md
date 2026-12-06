@@ -40,7 +40,7 @@ A request travels from the browser through CloudFront and an internal ALB to the
 - **app/bff/websearch.py**: Web search tool that calls Amazon Bedrock AgentCore Web Search in us-east-1.
 
 ### Processing Layer
-- **jobs/model-sync/**: Job that streams model weights from Hugging Face into S3.
+- **jobs/model-sync/**: Job that streams model weights from Hugging Face into S3. It runs on the `model-sync` NodePool (`k8s/model-sync`), on a node in a Public subnet, so the download does not pass through a NAT gateway.
 - **jobs/cache-publish/**: Job that publishes the compile cache from a node to S3.
 - **k8s/sleep-controller/**: CronJobs that put Qwen to sleep on weekdays at 19:00 and wake it at 08:30 (Asia/Seoul), and the wake API.
 
@@ -82,7 +82,7 @@ flowchart TB
   end
   subgraph processing[Processing Layer]
     HF([Hugging Face])
-    SYNC[model-sync Job]
+    SYNC["model-sync Job (Public subnet node)"]
     PUB[cache-publish Job]
     CRON[Sleep and wake CronJobs]
   end
@@ -113,7 +113,8 @@ flowchart TB
   GW --> EPPG --> GEM
   GW --> EPPQ --> QWEN
   GW --> DEC
-  HF --> SYNC --> S3M
+  HF -->|"internet gateway, no NAT"| SYNC
+  SYNC -->|S3 gateway endpoint| S3M
   PUB --> S3M
   S3M -->|weights, compile cache| GEM
   S3M -->|weights, compile cache| QWEN
@@ -165,17 +166,19 @@ The BFF asks the Decider only when no rule decides the model, and calls the wake
 ### Deployed Resources
 - Site: `https://<CloudFront domain>` (the default path serves the static page, `/v1/*` goes to the BFF)
 - Cluster: `ow-on-gpu`, namespaces `inference`, `model-jobs`, `app`, `monitoring`, `agentgateway-system`
-- NodePools: `gemma-od`, `qwen-od`, `decider`, `system`, `app`, `bench`
+- NodePools: `gemma-od`, `qwen-od`, `decider`, `system`, `app`, `bench`, `model-sync`
 - Nodes as of 2026-11-16: 2 x g6e.4xlarge, 1 x g6.xlarge, 2 x c7i-flex.xlarge, 2 x c7g.large, 2 x m7g.large. On 2026-11-24 the Decider node changed from g6.xlarge to g6e.xlarge
 
 ## Key Design Decisions
 
-- FP8 checkpoints for both models: the L40S (Ada, SM 8.9) cannot run NVFP4.
+- FP8 checkpoints for both models: the L40S (Ada, SM 8.9) has no native NVFP4 kernel. An NVFP4 checkpoint runs on the Marlin fallback kernel (4-bit weights only); the comparison is in `docs/08-results.md`, section 3.
 - A per-channel FP8-dynamic checkpoint for Qwen: the official block FP8 checkpoint needs a kernel that Ada does not support.
+- `--kv-cache-memory-bytes 7675576320` for Gemma (since 2026-12-05): at `--gpu-memory-utilization 0.90` the KV cache was 5.37GiB when the engine compiled at start and 7.15GiB when it loaded the compile cache. The fixed size gives 7.15GiB (5,856 blocks) on both paths.
 - `--gpu-memory-utilization 0.90` for Qwen: at 0.85 only 0.24GiB was left for the KV cache and the engine failed to start.
 - `--max-num-seqs 32` for Qwen: the default of 1024 failed at engine start for lack of Mamba cache blocks.
 - An exec readiness probe on `/is_sleeping` for Qwen: `/health` returns 200 while the model sleeps.
 - Recreate strategy for the vLLM Deployments: one GPU holds one pod.
+- The model-sync Job runs on its own NodePool in the Public subnets (since 2026-12-05, ADR-003): the Hugging Face download leaves through the internet gateway and not through a NAT gateway, and the upload uses the S3 gateway endpoint. Every other workload stays in the Private subnets.
 - No zone requirement on the GPU NodePools: Karpenter picks an AZ that has capacity.
 - Deterministic rules before the Decider: fixed-format sensitive data (resident registration numbers, card numbers) is filtered by rules first, and the Decider is only an aid for cases without a format.
 - When the Decider is silent or below the confidence threshold, the request is handled as Gemma, thinking off, sensitive. If only the model choice is below the threshold and the no-personal-data judgment meets it, the request is not treated as sensitive.
@@ -230,7 +233,7 @@ ow-on-gpu는 Amazon EKS 클러스터 하나에서 언어 모델 둘을 서빙하
 - **app/bff/websearch.py**: us-east-1의 Amazon Bedrock AgentCore Web Search를 부르는 웹 검색 도구입니다.
 
 ### Processing Layer
-- **jobs/model-sync/**: Hugging Face의 모델 가중치를 S3로 스트리밍 적재하는 Job입니다.
+- **jobs/model-sync/**: Hugging Face의 모델 가중치를 S3로 스트리밍 적재하는 Job입니다. NodePool `model-sync`(`k8s/model-sync`)가 Public 서브넷에 띄운 노드에서 돌아, 받는 트래픽이 NAT 게이트웨이를 지나지 않습니다.
 - **jobs/cache-publish/**: 노드의 compile 캐시를 S3에 게시하는 Job입니다.
 - **k8s/sleep-controller/**: 평일 19:00에 Qwen을 재우고 08:30에 깨우는 CronJob(Asia/Seoul)과 깨우기 API입니다.
 
@@ -272,7 +275,7 @@ flowchart TB
   end
   subgraph processing[Processing Layer]
     HF([Hugging Face])
-    SYNC[model-sync Job]
+    SYNC["model-sync Job (Public subnet node)"]
     PUB[cache-publish Job]
     CRON[Sleep and wake CronJobs]
   end
@@ -303,7 +306,8 @@ flowchart TB
   GW --> EPPG --> GEM
   GW --> EPPQ --> QWEN
   GW --> DEC
-  HF --> SYNC --> S3M
+  HF -->|"internet gateway, no NAT"| SYNC
+  SYNC -->|S3 gateway endpoint| S3M
   PUB --> S3M
   S3M -->|weights, compile cache| GEM
   S3M -->|weights, compile cache| QWEN
@@ -355,17 +359,19 @@ BFF는 규칙으로 모델이 정해지지 않을 때만 Decider에 묻고, Qwen
 ### 배포된 리소스
 - 사이트: `https://<CloudFront domain>` (기본 경로는 정적 페이지, `/v1/*`는 BFF)
 - 클러스터: `ow-on-gpu`, 네임스페이스 `inference`, `model-jobs`, `app`, `monitoring`, `agentgateway-system`
-- NodePool: `gemma-od`, `qwen-od`, `decider`, `system`, `app`, `bench`
+- NodePool: `gemma-od`, `qwen-od`, `decider`, `system`, `app`, `bench`, `model-sync`
 - 2026-11-16 기준 노드: g6e.4xlarge 2대, g6.xlarge 1대, c7i-flex.xlarge 2대, c7g.large 2대, m7g.large 2대. 2026-11-24에 Decider 노드를 g6.xlarge에서 g6e.xlarge로 바꿨습니다
 
 ## 주요 설계 결정
 
-- 두 모델 모두 FP8 체크포인트를 씁니다. L40S(Ada, SM 8.9)는 NVFP4를 쓸 수 없습니다.
+- 두 모델 모두 FP8 체크포인트를 씁니다. L40S(Ada, SM 8.9)에는 NVFP4 네이티브 커널이 없습니다. NVFP4 체크포인트는 Marlin 대체 커널(가중치만 4비트)로 실행되고, 비교 측정은 `docs/08-results.md` 3절에 있습니다.
 - Qwen은 per-channel FP8-dynamic 체크포인트를 씁니다. 공식 block FP8 체크포인트는 Ada가 지원하지 않는 커널이 필요합니다.
+- Gemma는 `--kv-cache-memory-bytes 7675576320`으로 KV 캐시 크기를 고정합니다(2026-12-05부터). `--gpu-memory-utilization 0.90`에서는 KV 캐시가 compile을 한 기동은 5.37GiB, compile 캐시를 불러온 기동은 7.15GiB였습니다. 고정하면 두 기동 모두 7.15GiB(5,856블록)입니다.
 - Qwen의 `--gpu-memory-utilization`은 0.90입니다. 0.85에서는 KV 캐시에 0.24GiB만 남아 엔진이 시작하지 못했습니다.
 - Qwen의 `--max-num-seqs`는 32입니다. 기본값 1024는 Mamba 캐시 블록이 부족해 엔진 시작에서 실패했습니다.
 - Qwen의 readinessProbe는 `/is_sleeping`을 보는 exec probe입니다. `/health`는 모델이 잠든 동안에도 200을 돌려줍니다.
 - vLLM Deployment는 Recreate 전략입니다. GPU 한 장에 파드 하나이기 때문입니다.
+- 적재 Job(model-sync)은 Public 서브넷의 전용 NodePool에서 돕니다(2026-12-05부터, ADR-003). Hugging Face에서 받는 트래픽이 NAT 게이트웨이가 아닌 인터넷 게이트웨이로 나가고, 업로드는 S3 게이트웨이 엔드포인트를 탑니다. 다른 워크로드는 모두 Private 서브넷에 있습니다.
 - GPU NodePool에 zone 요구 조건을 두지 않습니다. Karpenter가 용량이 있는 AZ를 고릅니다.
 - 결정적 규칙이 Decider보다 먼저입니다. 형식이 정해진 민감 정보(주민등록번호, 카드번호)는 규칙으로 먼저 거르고, Decider는 형식이 없는 경우의 보조 판단에만 씁니다.
 - Decider가 답하지 않거나 신뢰도가 기준보다 낮으면 Gemma, thinking 끔, 민감 정보 있음으로 처리합니다. 모델 선택의 신뢰도만 낮고 개인정보가 없다는 판단이 기준 이상이면 민감 정보 요청으로 다루지 않습니다.

@@ -87,7 +87,7 @@ Build the environment in the order of the stages in `prompts.md`. Before any AWS
 |---|---|---|---|
 | 0 | Version check | - | `docs/00-versions.md` |
 | 1 | Network and EKS | `infra/cdk-vpc`, `infra/terraform`, `k8s/base` | `AGENT.md` |
-| 2 | Model load into S3 | `jobs/model-sync` | `jobs/model-sync/README.md` |
+| 2 | Model load into S3 | `jobs/model-sync`, `k8s/model-sync` | `jobs/model-sync/README.md` |
 | 3 | vLLM | `k8s/gemma`, `k8s/qwen`, `jobs/cache-publish` | `docs/03-vllm.md` |
 | 4 | Gateway | `k8s/gateway` | `docs/04-gateway.md` |
 | 5 | Decider | `k8s/decider` | `docs/05-decider.md` |
@@ -166,7 +166,7 @@ ow-on-gpu/
 ├── infra/
 │   ├── cdk-vpc/            # VPC as an AWS CDK stack
 │   └── terraform/          # EKS, Karpenter, IAM, S3, CloudFront, WAF, Cognito
-├── k8s/                    # Manifests: base, gemma, qwen, decider, gateway, sleep-controller, bff, observability, bench
+├── k8s/                    # Manifests: base, gemma, qwen, decider, gateway, sleep-controller, bff, observability, bench, model-sync
 ├── jobs/                   # Jobs that load weights and publish compile caches to S3
 ├── app/
 │   ├── bff/                # BFF (Python, aiohttp)
@@ -175,7 +175,6 @@ ow-on-gpu/
 ├── results/                # Raw measurement data
 ├── docs/                   # Stage records, architecture, API reference, layer references, ADRs
 │   └── infographic/        # Infographic sources and the built figures (build/)
-├── blog/                   # Working folders of the three blog drafts
 ├── reference/              # Reference figures for the infographics
 ├── source-doc/             # First originals of the blog drafts
 ├── tests/                  # Harness tests (hooks, settings, structure)
@@ -319,7 +318,7 @@ bash tests/run-all.sh
 |---|---|---|---|
 | 0 | 버전 확인 | - | `docs/00-versions.md` |
 | 1 | 네트워크와 EKS | `infra/cdk-vpc`, `infra/terraform`, `k8s/base` | `AGENT.md` |
-| 2 | S3에 모델 적재 | `jobs/model-sync` | `jobs/model-sync/README.md` |
+| 2 | S3에 모델 적재 | `jobs/model-sync`, `k8s/model-sync` | `jobs/model-sync/README.md` |
 | 3 | vLLM | `k8s/gemma`, `k8s/qwen`, `jobs/cache-publish` | `docs/03-vllm.md` |
 | 4 | 게이트웨이 | `k8s/gateway` | `docs/04-gateway.md` |
 | 5 | Decider | `k8s/decider` | `docs/05-decider.md` |
@@ -398,7 +397,7 @@ ow-on-gpu/
 ├── infra/
 │   ├── cdk-vpc/            # AWS CDK 스택으로 만든 VPC
 │   └── terraform/          # EKS, Karpenter, IAM, S3, CloudFront, WAF, Cognito
-├── k8s/                    # 매니페스트: base, gemma, qwen, decider, gateway, sleep-controller, bff, observability, bench
+├── k8s/                    # 매니페스트: base, gemma, qwen, decider, gateway, sleep-controller, bff, observability, bench, model-sync
 ├── jobs/                   # 가중치를 적재하고 compile 캐시를 S3에 게시하는 Job
 ├── app/
 │   ├── bff/                # BFF (Python, aiohttp)
@@ -407,7 +406,6 @@ ow-on-gpu/
 ├── results/                # 측정 원시 자료
 ├── docs/                   # 단계별 기록, 아키텍처, API 참조, 층별 참조, ADR
 │   └── infographic/        # 인포그래픽 소스와 만든 그림(build/)
-├── blog/                   # 블로그 원고 3부작의 작업 폴더
 ├── reference/              # 인포그래픽의 참조 그림
 ├── source-doc/             # 블로그 원고의 첫 원본
 ├── tests/                  # 하네스 시험 (훅, 설정, 구조)

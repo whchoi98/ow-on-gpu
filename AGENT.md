@@ -23,6 +23,7 @@ EKS: Inference gateway (agentgateway, GAIE)
   └─ HTTPRoute /decide           ─ Strands Decider 12B Service  (g6e.xlarge)
 
 Amazon S3 (S3 Gateway Endpoint 경유): 모델 가중치, compile 캐시. 서빙 파드는 S3에서만 읽음
+  ▲ 적재 Job(model-sync): Public 서브넷의 전용 노드에서 Hugging Face의 체크포인트를 받아 S3에 올림. 받는 트래픽은 인터넷 게이트웨이로 나가 NAT 게이트웨이를 지나지 않음
 ```
 
 ## 확정된 결정
@@ -30,7 +31,7 @@ Amazon S3 (S3 Gateway Endpoint 경유): 모델 가중치, compile 캐시. 서빙
 | 항목 | 값 |
 |---|---|
 | 리전 | ap-northeast-2 |
-| VPC | 이 프로젝트용으로 새로 만든 eks-vpc(10.200.0.0/16)에 배포. CDK 스택 EksVpcStack(`infra/cdk-vpc`)이 4개 AZ의 Public, Private, Isolated 서브넷, AZ별 NAT 게이트웨이, S3와 DynamoDB 게이트웨이 엔드포인트, 인터페이스 엔드포인트 11종을 관리. 워크로드는 Private 서브넷에 둠 |
+| VPC | 이 프로젝트용으로 새로 만든 eks-vpc(10.200.0.0/16)에 배포. CDK 스택 EksVpcStack(`infra/cdk-vpc`)이 4개 AZ의 Public, Private, Isolated 서브넷, AZ별 NAT 게이트웨이, S3와 DynamoDB 게이트웨이 엔드포인트, 인터페이스 엔드포인트 11종을 관리. 워크로드는 Private 서브넷에 둠. 적재 Job의 노드만 Public 서브넷에 띄움(아래 "적재 Job 노드") |
 | EKS | 1.37, EKS Pod Identity. 클러스터 이름은 `ow-on-gpu` |
 | 애드온용 노드 | 관리형 노드 그룹 `addons`: m7g.large(Graviton) 2대, `CriticalAddonsOnly` taint. Karpenter, CoreDNS, LBC 전용 |
 | 네임스페이스 | `inference`(vLLM, Decider), `model-jobs`(적재와 캐시 게시 Job). Pod Identity가 연결된 ServiceAccount는 `inference`의 gemma, qwen, decider와 `model-jobs`의 model-sync, cache-publish |
@@ -44,13 +45,14 @@ Amazon S3 (S3 Gateway Endpoint 경유): 모델 가중치, compile 캐시. 서빙
 | Decider 노드 | g6e.xlarge 1대(L40S 1장, 시스템 메모리 32GiB), On-Demand (처음에는 g6.xlarge. 2026-11-24에 Decider v2 12B에 맞춰 변경) |
 | GPU 노드 AZ | 제한 없음. GPU NodePool에는 zone 요구 조건을 두지 않고 Karpenter가 용량이 있는 AZ를 고르게 함 |
 | 시스템 노드 | 게이트웨이와 EPP용 CPU 노드, AZ를 나눠 2대 이상 |
+| 적재 Job 노드 | NodePool `model-sync`(`k8s/model-sync`). eks-vpc의 Public 서브넷에 퍼블릭 IP를 붙인 8 vCPU On-Demand 노드 한 대를 띄우고 비면 5분 뒤 회수. Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않고, S3 업로드는 S3 게이트웨이 엔드포인트를 탐 (2026-12-05 결정, ADR-003. 그 전에는 system NodePool) |
 | vLLM 이미지 | vllm/vllm-openai:v0.33.0 (처음 계획은 v0.26.0. 1부, 2부와 엔진 버전이 다르면 비교표에 버전을 함께 적음) |
 | 게이트웨이 | Gateway API CRD v1.6.3, GAIE v1.6.2(InferencePool CRD), llm-d-router v1.0.0(EPP와 InferenceObjective), agentgateway v1.7.0. GAIE v1.6부터 EPP와 InferenceObjective는 llm-d-router가 제공 |
 | 앱 계층 | BFF는 EKS 파드(네임스페이스 `app`, Graviton NodePool `app`, EKS Pod Identity). 내부 ALB는 AWS Load Balancer Controller가 Ingress에서 만듦. CloudFront VPC origins, WAF. 2026-11-15에 ECS Fargate에서 옮겼고, 이전 Fargate 서비스와 Terraform이 만든 ALB, 깨우기 API용 NLB는 같은 날 지움(`docs/07-bff.md`의 "ECS Fargate에서 EKS 파드로"). 배포는 `k8s/bff/install.sh apply` |
 | 관측 | Prometheus v3.16.0(agent 모드)이 vLLM, EPP, 게이트웨이 지표를 Amazon Managed Service for Prometheus로 보냄. 대시보드는 `k8s/observability/dashboards/serving.json` |
 | 측정 | 방법과 결과는 `docs/08-results.md`. 부하 발생기는 측정 전용 NodePool `bench`에서 Job으로 실행(`bench/job.py`). 콜드 스타트의 기준 구성은 1부와 같은 Mountpoint FUSE(`bench/coldstart/k8s`) |
 | 로그인 | Cognito 사용자 풀(가입 차단). `/v1/*`는 액세스 토큰이 있어야 BFF를 통과. 사용자는 `app/bff/create-user.sh`로 만들고 비밀번호는 코드와 Terraform state에 두지 않음 (2026-11-14 결정) |
-| 정밀도 | FP8. L40S(Ada, SM 8.9)는 NVFP4를 쓸 수 없음 |
+| 정밀도 | FP8. L40S(Ada, SM 8.9)에는 NVFP4 네이티브 커널이 없음. NVFP4 체크포인트는 Marlin 대체 커널(가중치만 4비트)로 실행되며 2026-12-05에 S1로 비교 측정함(`docs/08-results.md` 3절) |
 | Gemma 체크포인트 | RedHatAI/gemma-4-31B-it-FP8-dynamic |
 | Qwen 체크포인트 | per-channel FP8-dynamic (예: AzatAI/Qwen3.8-27B-FP8-dynamic). 공식 block FP8은 Ada에서 커널 제약이 있어 0단계에서 비교 확인 |
 | Decider 체크포인트 | strands-decider-12B-gemma4-v2-2611. v2에서 48GB GPU 한 장에 맞는 크기 (2026-11-24에 v1의 strands-decider-2B-qwen3.5-v1-2610에서 변경, `docs/05-decider.md`, ADR-002) |
@@ -78,7 +80,7 @@ Gemma 4 31B
 --language-model-only
 --max-model-len 16384
 --kv-cache-dtype fp8
---gpu-memory-utilization 0.90        # sleep mode를 쓰지 않으므로 0.85보다 높게 시험
+--kv-cache-memory-bytes 7675576320   # KV 캐시 7.15GiB(5,856블록) 고정. 2026-12-05에 --gpu-memory-utilization 0.90에서 변경. 0.90에서는 compile 여부에 따라 5.37GiB와 7.15GiB로 달랐음(docs/08-results.md 3절)
 --enable-prefix-caching
 --scheduling-policy priority
 --enable-auto-tool-choice
@@ -116,6 +118,8 @@ Qwen3.8-27B
 ```
 s3://<bucket>/models/gemma-4-31B-it-FP8-dynamic/
 s3://<bucket>/models/Qwen3.8-27B-FP8-dynamic/
+s3://<bucket>/models/Gemma-4-31B-IT-NVFP4/                 # 2026-12-05 비교 측정용 NVFP4 체크포인트. 서빙에는 쓰지 않음
+s3://<bucket>/models/gemma-4-31B-it-assistant/             # 2026-12-05 비교 측정용 Gemma MTP assistant. 서빙에는 쓰지 않음
 s3://<bucket>/models/strands-decider-12B-gemma4-v2-2611/   # Decider v2. 가중치를 모두 담고 있어 기반 모델이 따로 없음
 s3://<bucket>/models/strands-decider-2B-qwen3.5-v1-2610/   # 2026-11-24까지 쓴 Decider v1. 쓰지 않지만 남아 있음
 s3://<bucket>/models/Qwen3.5-2B-Base/                      # Decider v1의 기반 모델. 쓰지 않지만 남아 있음
@@ -158,16 +162,16 @@ k8s/sleep-controller/   업무 시간 sleep CronJob, 깨우기 API
 k8s/bff/                BFF의 Graviton NodePool, Deployment, Service, Ingress(내부 ALB). install.sh로 적용
 k8s/observability/      지표 수집기(Prometheus agent), Grafana 대시보드 JSON
 k8s/bench/              측정 Job 전용 NodePool
-jobs/model-sync/        Hugging Face에서 S3로 s5cmd 적재 Job
+k8s/model-sync/         적재 Job 전용 NodePool(Public 서브넷, 퍼블릭 IP)
+jobs/model-sync/        Hugging Face에서 S3로 s5cmd 적재 Job. k8s/model-sync의 NodePool에서 실행
 jobs/cache-publish/     hostPath compile 캐시를 S3에 게시하는 Job
 app/bff/                BFF(EKS 파드로 실행, k8s/bff), 이미지 빌드와 사용자 생성 스크립트. 웹 검색 도구(websearch.py)는 AgentCore Web Search를 us-east-1로 부름(docs/10-web-search.md)
 app/web/                확인용 페이지(React, Vite). 요청, 대화, 성능 평가, 경로 판단, 상태, API 호출, 구조, 구축 과정 보기. 한영 전환(src/i18n.js, docs/07-bff.md). 응답은 react-markdown v10과 remark-gfm으로 렌더링
 bench/                  콜드 스타트(coldstart), sleep 복귀(sleep), 구간별 TTFT(ttft), SLO 하 처리량(slo), 우선순위 효과(priority) 측정 스크립트. job.py는 클러스터 안에서 돌리는 측정의 실행기
 results/                측정 원시 데이터
 docs/                   단계별 기록
-docs/infographic/       요청 경로와 기동 흐름(08), LLM API 호출(09), 구축 단계와 아키텍처(10) 인포그래픽(aws-infographic 스킬의 infokit). 한국어판과 영어판(flow_en.py, apicall_en.py, build_steps_en.py). 웹 화면의 흐름 그림과 API 호출 보기의 값도 여기서 만듦
+docs/infographic/       요청 경로와 기동 흐름(08), LLM API 호출(09), 구축 단계와 아키텍처(10) 인포그래픽(aws-infographic 스킬의 infokit). 한국어판과 영어판(flow_en.py, apicall_en.py, build_steps_en.py). 웹 화면의 흐름 그림과 API 호출 보기의 값도 여기서 만듦. 블로그 원고 3부작 "OpenWeight on AWS GPU"의 그림도 이 infokit으로 그림(원고의 작업 폴더는 2026-12-06에 저장소 밖의 aws-blog-contents/container/로 옮김. 그 폴더의 diagrams/infographic/build.sh가 OW_ON_GPU_INFOGRAPHIC으로 이 디렉터리를 찾음)
 reference/              인포그래픽의 참조 그림(1부, 2부의 한눈에 보기와 콜드 스타트, LLM API 호출 여정)
-blog/                   블로그 원고 3부작 "OpenWeight on AWS GPU"의 작업 폴더(편마다 drafts, diagrams, images, out). 1부 API 호출, 2부 구조와 Amazon EKS 최적화, 3부 구축 과정이다. aws-blog-skills 스킬로 만든다. 그림은 모두 인포그래픽 스타일이고, diagrams/infographic의 build.sh가 docs/infographic의 infokit으로 그린다. 그림 모듈에는 한국어와 영어 글이 함께 있고 build.sh는 한국어판을 만든다
 source-doc/             블로그 원고의 첫 원본(md, images, zip) 사본
 ```
 
@@ -175,7 +179,7 @@ source-doc/             블로그 원고의 첫 원본(md, images, zip) 사본
 
 - 공식 block FP8 체크포인트는 Ada에서 CUTLASS block-scaled FP8 GEMM(SM90 이상 필요)을 쓰지 못합니다.
 - Gemma의 ModelOpt FP8 체크포인트는 lm_head와 embed_tokens 공유 문제로 vLLM 패치가 필요했던 보고가 있어 compressed-tensors FP8-dynamic을 씁니다.
-- Gemma의 MTP는 별도 assistant 모델과 TRITON_ATTN 백엔드가 필요합니다. 이 구성에서는 쓰지 않습니다.
+- Gemma의 MTP는 별도 assistant 모델과 TRITON_ATTN 백엔드가 필요합니다. 서빙 구성에서는 쓰지 않습니다. 2026-12-05에 S1로 비교 측정했고, 토큰당 시간은 줄지만 Chunk 간격인 ITL p99는 늘어납니다(docs/08-results.md 3절).
 - Qwen의 MTP 헤드는 BF16이어야 하고, 양자화 ignore 목록에 `mtp.*`가 없으면 드래프트 수락이 0이 됩니다. 수락률 지표로 확인합니다.
 - Qwen chat template은 thinking이 기본으로 켜져 있습니다. 요청별 `enable_thinking`으로 제어합니다.
 - Qwen은 MTP의 추측 토큰 3개 때문에 요청마다 Mamba 상태 블록을 4배로 잡아, KV 캐시 2.45GiB(46블록)에서 동시에 3건만 실행합니다. prefix caching을 꺼도 같습니다. MTP를 끄면 20건까지 실행하고 S1 최대 처리량이 초당 91.2토큰에서 281.8토큰이 되지만 요청 하나는 초당 32.5토큰에서 19.2토큰으로 느려집니다(docs/08-results.md 3절).
@@ -191,6 +195,8 @@ source-doc/             블로그 원고의 첫 원본(md, images, zip) 사본
 - `vllm bench serve`는 GPU가 없는 노드에서 "Failed to infer device type"으로 시작하지 못합니다. 측정 파드는 `bench/slo/bench_serve.py`로 벤치마크 모듈을 직접 부릅니다.
 - Qwen은 KV 캐시 2.45GiB에서 요청 하나가 28%를 고정으로 잡아 동시에 3건만 실행합니다(docs/08-results.md). 동시성을 올려도 처리량이 늘지 않고 대기만 길어집니다.
 - L40S의 Gemma FP8-dynamic은 토큰 간격이 54ms여서 ITL p99 50ms 기준을 동시성 1에서도 넘습니다.
+- 서빙 구성과 인자가 다른 Gemma 구성(MTP assistant, NVFP4 체크포인트)은 compile 캐시가 맞지 않아 compile을 합니다. 그 기동에서는 KV 캐시가 작게 잡혔고(MTP 3.75GiB, NVFP4 5.92GiB) 첫 요청의 TTFT가 1.5초에서 2.1초였습니다(docs/08-results.md 3절).
+- 스트리밍 로더의 동시성(`--model-loader-extra-config`의 `concurrency`)을 64로 올리면 가중치 로드가 더 느립니다(Gemma 18.9초에서 24.2초, Qwen 34.9초에서 42.8초). 기본값을 씁니다.
 - 콜드 스타트 측정에서 GPU 노드 하나를 지우는 데 6분 30초쯤 걸립니다.
 - AMP에 PromQL을 GET의 쿼리 문자열로 보내면 서명이 맞지 않아 403이 납니다. 본문(POST)으로 보냅니다.
 - ALB 접근 로그 버킷의 정책에는 ELB 계정 주체만으로는 부족했고 `logdelivery.elasticloadbalancing.amazonaws.com` 서비스 주체가 필요했습니다.

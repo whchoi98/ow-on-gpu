@@ -89,5 +89,5 @@ BFF 시험은 이미지 안에서 돌립니다(`app/CLAUDE.md`).
 ## 참고 자료
 
 - `prompts.md`: 구축 0단계에서 9단계까지의 프롬프트
-- `blog/`: 블로그 원고 3부작의 작업 폴더
+- 블로그 원고 3부작의 작업 폴더는 2026-12-06에 저장소 밖의 aws-blog-contents 폴더(container 분류)로 옮겼습니다. 그림은 이 저장소의 `docs/infographic/`으로 그립니다
 - `docs/infographic/`: 그림의 소스. `docs/infographic/build.sh`로 다시 만듭니다

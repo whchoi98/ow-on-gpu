@@ -33,7 +33,7 @@ tests/                  하네스 시험(훅, 설정, 구조, 문서의 포인�
 tools/prompts/          프롬프트를 둘 자리(지금은 비어 있음. 단계별 프롬프트는 루트의 prompts.md)
 docs/architecture.md    전체 구조와 Mermaid 그림(영어와 한국어)
 docs/reference/         층별 구현 참조(infrastructure, api, iac, frontend, ui, security, agent-llm)
-docs/decisions/         ADR. ADR-001(Decider 기본값 처리의 범위), ADR-002(Decider v2 12B와 g6e.xlarge, 직접 빌드한 이미지)
+docs/decisions/         ADR. ADR-001(Decider 기본값 처리의 범위), ADR-002(Decider v2 12B와 g6e.xlarge, 직접 빌드한 이미지), ADR-003(적재 Job을 Public 서브넷의 노드에서 실행)
 docs/runbooks/          런북. 지금은 템플릿만 있음
 docs/onboarding.md      처음 작업하는 사람을 위한 안내
 docs/api-reference.md   BFF의 경로, 요청 헤더, 응답 헤더
