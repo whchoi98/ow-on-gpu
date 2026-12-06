@@ -25,6 +25,7 @@
 | `web/src/stream.js`, `web/src/api.js` | BFF 호출. `x-lang`을 포함한 요청 헤더를 붙이고 응답 헤더를 읽음 |
 | `web/src/format.js` | 결정 이유, 검색을 쓰지 않은 이유 같은 화면 문구와 계산 |
 | `web/src/i18n.js` | `tr(한국어, 영어)`, `useLang()`, `localized()` |
+| `web/src/fonts.css`, `web/font-range.py` | 글꼴 연결(`@font-face`)과 `unicode-range`. `font-range.py`가 글꼴 파일에서 만들며 손으로 고치지 않음 |
 | `web/src/apicall.js`, `web/src/flow.js` | API 호출 보기와 요청 경로 그림의 상태 계산 |
 | `web/*.test.mjs` | 화면 시험. `npm test --prefix app/web` |
 | `web/build.sh` | `npm ci`, `npm test`, `npm run build` |

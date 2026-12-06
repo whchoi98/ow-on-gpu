@@ -214,7 +214,8 @@ BFF의 세션 캐시는 파드마다 메모리에 있습니다. 파드가 2개�
 - Terraform이 `dist/`의 파일을 S3에 올립니다. `index.html`과 `config.json`은 `Cache-Control: no-cache`, 이름에 해시가 들어간 `assets/`는 1년 캐시입니다.
 - 인포그래픽은 `docs/infographic/build.sh`로 다시 만듭니다. 16:9 다크, 라이트 SVG와 PNG가 한국어판과 영어판으로 `docs/infographic/build/`에 생기고, 웹 화면용 지도(`app/web/src/flow-map.svg`, `flow-map.en.svg`)와 구조 보기, API 호출 보기, 구축 과정 보기의 그림(`app/web/src/assets/`의 PNG 6개)도 함께 갱신됩니다.
 - 글자는 나눔스퀘어OTF Bold로 그리고 강조만 ExtraBold로 그립니다. 글꼴 파일은 사이트에 함께 올립니다(`app/web/src/fonts/`의 WOFF2 2개, 각각 약 224KB와 227KB). 네이버가 배포한 OTF를 WOFF2로 압축만 했고 글자 집합은 줄이지 않았습니다. 라이선스 전문은 `app/web/public/fonts/OFL-NanumSquare.txt`이고 사이트의 `/fonts/OFL-NanumSquare.txt`로도 열립니다.
-- CSS에서 굵기 700까지는 Bold 파일이, 800부터는 ExtraBold 파일이 받습니다(`app/web/src/styles.css`의 `@font-face`). 본문은 400이나 500으로, 강조는 800으로 적습니다. 흐름 그림(`flow-map.svg`)은 본문을 700, 제목을 800으로 적어 두었으므로 같은 글꼴로 그대로 보입니다.
+- CSS에서 굵기 700까지는 Bold 파일이, 800부터는 ExtraBold 파일이 받습니다(`app/web/src/fonts.css`의 `@font-face`). 본문은 400이나 500으로, 강조는 800으로 적습니다. 흐름 그림(`flow-map.svg`)은 본문을 700, 제목을 800으로 적어 두었으므로 같은 글꼴로 그대로 보입니다.
+- `@font-face`에는 `unicode-range`를 적습니다. 나눔스퀘어OTF는 cmap에 17,559자를 올려 두었지만 모양이 있는 글자는 3,575자입니다. 한자 전부, 한글 음절 11,172자 가운데 8,693자, `•`(U+2022)와 `≈`(U+2248) 같은 기호는 폭만 있는 빈 글리프여서, 범위를 적지 않으면 브라우저가 대체 글꼴로 넘어가지 않고 빈칸을 그립니다. Chromium은 비밀번호를 U+2022로 가리므로 로그인 화면의 비밀번호 입력창에 아무것도 보이지 않았습니다(2026-12-06 확인). 범위에는 모양이 있는 글자와 공백 문자만 넣었고 그 밖의 글자는 `font-family`의 다음 글꼴이 그립니다. `fonts.css`는 `app/web/font-range.py`가 글꼴 파일에서 뽑아 만들고 `fonts.test.mjs`가 확인합니다. 범위 때문에 빌드한 CSS는 35.7KB에서 67.8KB(gzip 16.6KB)가 됐습니다.
 - 코드와 수치에 쓰는 고정폭 글꼴(IBM Plex Mono, Nanum Gothic Coding)만 Google Fonts에서 받습니다.
 
 ### BFF가 페이지를 위해 하는 일

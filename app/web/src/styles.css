@@ -1,25 +1,4 @@
-/* 글자는 나눔스퀘어OTF Bold로 그리고, 강조만 ExtraBold로 그린다.
-   굵기 700까지는 Bold 파일이, 800부터는 ExtraBold 파일이 받는다. 그래서 본문은 400이나 500으로 두고
-   강조는 800으로 적는다. 700과 800은 두 파일의 실제 굵기와 같아서, 이 글꼴을 기준으로 그린
-   flow-map.svg(본문 700, 제목 800)가 그대로 맞는다.
-   방문자 장비에 글꼴이 없어도 같게 보이도록 파일을 함께 올린다. 네이버가 배포한 OTF를 WOFF2로 압축만 했고
-   글자 집합은 줄이지 않았다(줄이면 OFL의 수정본이 되어 이 이름을 쓸 수 없다). 라이선스 전문은
-   public/fonts/OFL-NanumSquare.txt에 있다. */
-@font-face {
-  font-family: "NanumSquareOTF";
-  src: url("./fonts/NanumSquareOTF-Bold.woff2") format("woff2");
-  font-weight: 100 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "NanumSquareOTF";
-  src: url("./fonts/NanumSquareOTF-ExtraBold.woff2") format("woff2");
-  font-weight: 800 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* 글꼴 연결(@font-face)과 굵기 규칙의 설명은 fonts.css에 있다. 본문은 400이나 500, 강조는 800으로 적는다. */
 
 /* 기록계의 차트 용지를 바탕으로 한다. 빨간 펜은 Gemma, 파란 펜은 Qwen이다. */
 :root {
