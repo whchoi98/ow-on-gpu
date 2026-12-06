@@ -1,0 +1,21 @@
+diff -u -N /tmp/LIVE-1858127791/apps.v1.Deployment.inference.vllm-gemma /tmp/MERGED-331617443/apps.v1.Deployment.inference.vllm-gemma
+--- /tmp/LIVE-1858127791/apps.v1.Deployment.inference.vllm-gemma	2026-12-05 12:36:19.353684182 +0000
++++ /tmp/MERGED-331617443/apps.v1.Deployment.inference.vllm-gemma	2026-12-05 12:36:19.353684182 +0000
+@@ -6,7 +6,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/name":"vllm-gemma"},"name":"vllm-gemma","namespace":"inference"},"spec":{"progressDeadlineSeconds":1800,"replicas":1,"selector":{"matchLabels":{"app.kubernetes.io/name":"vllm-gemma"}},"strategy":{"type":"Recreate"},"template":{"metadata":{"annotations":{"instrumentation.opentelemetry.io/inject-dotnet":"false","instrumentation.opentelemetry.io/inject-java":"false","instrumentation.opentelemetry.io/inject-nodejs":"false","instrumentation.opentelemetry.io/inject-python":"false"},"labels":{"app.kubernetes.io/name":"vllm-gemma"}},"spec":{"automountServiceAccountToken":false,"containers":[{"args":["s3://$(MODEL_BUCKET)/models/gemma-4-31B-it-FP8-dynamic","--served-model-name=gemma-4-31b","--load-format=runai_streamer","--language-model-only","--max-model-len=16384","--kv-cache-dtype=fp8","--gpu-memory-utilization=0.90","--enable-prefix-caching","--scheduling-policy=priority","--enable-auto-tool-choice","--tool-call-parser=gemma4","--reasoning-parser=gemma4","--model-loader-extra-config={\"concurrency\":64}"],"env":[{"name":"MODEL_BUCKET","valueFrom":{"configMapKeyRef":{"key":"MODEL_BUCKET","name":"platform"}}},{"name":"AWS_DEFAULT_REGION","valueFrom":{"configMapKeyRef":{"key":"AWS_REGION","name":"platform"}}},{"name":"VLLM_CACHE_ROOT","value":"/vllm-cache"},{"name":"RUNAI_STREAMER_NO_BOTO3_SESSION","value":"0"},{"name":"HF_HUB_OFFLINE","value":"1"}],"image":"vllm/vllm-openai:v0.33.0","livenessProbe":{"failureThreshold":3,"httpGet":{"path":"/health","port":"http"},"periodSeconds":10},"name":"vllm","ports":[{"containerPort":8000,"name":"http"}],"readinessProbe":{"httpGet":{"path":"/health","port":"http"},"periodSeconds":2},"resources":{"limits":{"memory":"110Gi","nvidia.com/gpu":1},"requests":{"cpu":"12","memory":"64Gi"}},"startupProbe":{"failureThreshold":1800,"httpGet":{"path":"/health","port":"http"},"periodSeconds":1},"volumeMounts":[{"mountPath":"/vllm-cache","name":"vllm-cache"},{"mountPath":"/dev/shm","name":"shm"}]}],"initContainers":[{"command":["python3","/scripts/cache-restore.py"],"env":[{"name":"MODEL_BUCKET","valueFrom":{"configMapKeyRef":{"key":"MODEL_BUCKET","name":"platform"}}},{"name":"AWS_DEFAULT_REGION","valueFrom":{"configMapKeyRef":{"key":"AWS_REGION","name":"platform"}}},{"name":"CACHE_PREFIX","value":"vllm-cache/v0.33.0-gemma4-31b-fp8-l40s"}],"image":"vllm/vllm-openai:v0.33.0","name":"cache-restore","volumeMounts":[{"mountPath":"/vllm-cache","name":"vllm-cache"},{"mountPath":"/scripts","name":"scripts","readOnly":true}]}],"nodeSelector":{"karpenter.sh/nodepool":"gemma-od"},"serviceAccountName":"gemma","terminationGracePeriodSeconds":60,"tolerations":[{"effect":"NoSchedule","key":"nvidia.com/gpu","operator":"Exists"}],"volumes":[{"hostPath":{"path":"/var/cache/vllm","type":"DirectoryOrCreate"},"name":"vllm-cache"},{"configMap":{"name":"vllm-cache-restore"},"name":"scripts"},{"emptyDir":{"medium":"Memory","sizeLimit":"8Gi"},"name":"shm"}]}}}}
+   creationTimestamp: "2026-11-14T10:35:46Z"
+-  generation: 8
++  generation: 9
+   labels:
+     app.kubernetes.io/name: vllm-gemma
+   name: vllm-gemma
+@@ -51,7 +51,7 @@
+         - --enable-auto-tool-choice
+         - --tool-call-parser=gemma4
+         - --reasoning-parser=gemma4
+-        - --model-loader-extra-config={"concurrency":64}
++        - --speculative-config={"method":"mtp","model":"s3://$(MODEL_BUCKET)/models/gemma-4-31B-it-assistant","num_speculative_tokens":4}
+         env:
+         - name: MODEL_BUCKET
+           valueFrom:

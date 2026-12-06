@@ -1,0 +1,6 @@
+적용(1단계: compile 캐시 없음, KV 고정) 13:35:19Z
+deployment.apps/vllm-gemma configured
+Ready 13:37:58Z
+적용(2단계: k8s/gemma) 13:40:04Z
+deployment.apps/vllm-gemma configured
+Ready 13:41:21Z

@@ -1,0 +1,20 @@
+diff -u -N /tmp/LIVE-1925620280/apps.v1.Deployment.inference.vllm-qwen /tmp/MERGED-3514210088/apps.v1.Deployment.inference.vllm-qwen
+--- /tmp/LIVE-1925620280/apps.v1.Deployment.inference.vllm-qwen	2026-12-05 12:26:05.456507090 +0000
++++ /tmp/MERGED-3514210088/apps.v1.Deployment.inference.vllm-qwen	2026-12-05 12:26:05.456507090 +0000
+@@ -6,7 +6,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/name":"vllm-qwen"},"name":"vllm-qwen","namespace":"inference"},"spec":{"progressDeadlineSeconds":1800,"replicas":1,"selector":{"matchLabels":{"app.kubernetes.io/name":"vllm-qwen"}},"strategy":{"type":"Recreate"},"template":{"metadata":{"annotations":{"instrumentation.opentelemetry.io/inject-dotnet":"false","instrumentation.opentelemetry.io/inject-java":"false","instrumentation.opentelemetry.io/inject-nodejs":"false","instrumentation.opentelemetry.io/inject-python":"false"},"labels":{"app.kubernetes.io/name":"vllm-qwen"}},"spec":{"automountServiceAccountToken":false,"containers":[{"args":["s3://$(MODEL_BUCKET)/models/Qwen3.8-27B-FP8-dynamic","--served-model-name=qwen38-27b","--load-format=runai_streamer","--max-model-len=32768","--max-num-seqs=32","--kv-cache-dtype=fp8","--gpu-memory-utilization=0.90","--enable-sleep-mode","--enable-prefix-caching","--scheduling-policy=priority","--speculative-config={\"method\":\"mtp\",\"num_speculative_tokens\":3}","--reasoning-parser=qwen3","--enable-auto-tool-choice","--tool-call-parser=qwen3_coder","--model-loader-extra-config={\"concurrency\":64}"],"env":[{"name":"MODEL_BUCKET","valueFrom":{"configMapKeyRef":{"key":"MODEL_BUCKET","name":"platform"}}},{"name":"AWS_DEFAULT_REGION","valueFrom":{"configMapKeyRef":{"key":"AWS_REGION","name":"platform"}}},{"name":"VLLM_CACHE_ROOT","value":"/vllm-cache"},{"name":"VLLM_SERVER_DEV_MODE","value":"1"},{"name":"RUNAI_STREAMER_NO_BOTO3_SESSION","value":"0"},{"name":"HF_HUB_OFFLINE","value":"1"}],"image":"vllm/vllm-openai:v0.33.0","livenessProbe":{"failureThreshold":3,"httpGet":{"path":"/health","port":"http"},"periodSeconds":10},"name":"vllm","ports":[{"containerPort":8000,"name":"http"}],"readinessProbe":{"exec":{"command":["python3","-c","import json, sys, urllib.request\nwith urllib.request.urlopen(\"http://127.0.0.1:8000/is_sleeping\", timeout=2) as r:\n    sys.exit(json.load(r)[\"is_sleeping\"])\n"]},"periodSeconds":2,"timeoutSeconds":5},"resources":{"limits":{"memory":"110Gi","nvidia.com/gpu":1},"requests":{"cpu":"12","memory":"64Gi"}},"startupProbe":{"failureThreshold":1800,"httpGet":{"path":"/health","port":"http"},"periodSeconds":1},"volumeMounts":[{"mountPath":"/vllm-cache","name":"vllm-cache"},{"mountPath":"/dev/shm","name":"shm"}]}],"initContainers":[{"command":["python3","/scripts/cache-restore.py"],"env":[{"name":"MODEL_BUCKET","valueFrom":{"configMapKeyRef":{"key":"MODEL_BUCKET","name":"platform"}}},{"name":"AWS_DEFAULT_REGION","valueFrom":{"configMapKeyRef":{"key":"AWS_REGION","name":"platform"}}},{"name":"CACHE_PREFIX","value":"vllm-cache/v0.33.0-qwen38-27b-fp8-l40s"}],"image":"vllm/vllm-openai:v0.33.0","name":"cache-restore","volumeMounts":[{"mountPath":"/vllm-cache","name":"vllm-cache"},{"mountPath":"/scripts","name":"scripts","readOnly":true}]}],"nodeSelector":{"karpenter.sh/nodepool":"qwen-od"},"serviceAccountName":"qwen","terminationGracePeriodSeconds":60,"tolerations":[{"effect":"NoSchedule","key":"nvidia.com/gpu","operator":"Exists"}],"volumes":[{"hostPath":{"path":"/var/cache/vllm","type":"DirectoryOrCreate"},"name":"vllm-cache"},{"configMap":{"name":"vllm-cache-restore"},"name":"scripts"},{"emptyDir":{"medium":"Memory","sizeLimit":"8Gi"},"name":"shm"}]}}}}
+   creationTimestamp: "2026-11-14T10:38:59Z"
+-  generation: 10
++  generation: 11
+   labels:
+     app.kubernetes.io/name: vllm-qwen
+   name: vllm-qwen
+@@ -53,7 +53,6 @@
+         - --reasoning-parser=qwen3
+         - --enable-auto-tool-choice
+         - --tool-call-parser=qwen3_coder
+-        - --model-loader-extra-config={"concurrency":64}
+         env:
+         - name: MODEL_BUCKET
+           valueFrom:

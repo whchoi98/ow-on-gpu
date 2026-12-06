@@ -13,7 +13,7 @@
 | `sleep/measure.py` | Qwen의 sleep과 깨우기 시간 |
 | `ttft/segments.py` | 첫 토큰까지의 시간을 구간별로 나눔 |
 | `slo/bench_serve.py`, `slo/run-bench.sh`, `slo/summarize.py` | SLO를 지키는 최대 처리량. `vllm bench serve`는 GPU 없는 노드에서 시작하지 못해 벤치마크 모듈을 직접 부름 |
-| `slo/k8s/` | 원인 확인용 구성(prefix caching 끔, MTP 끔) |
+| `slo/k8s/` | 원인 확인용 구성(prefix caching 끔, MTP 끔)과 비교 측정용 구성(Gemma의 MTP assistant, NVFP4 체크포인트, compile 캐시 없이 띄우기, 로더 동시성) |
 | `priority/run.py` | 배치 부하가 있을 때 interactive 요청의 TTFT |
 | `decider/bench.py` | Decider의 판단 시간 |
 | `decider/bff_ask_decider.py` | BFF 파드 안에서 배포된 `ask_decider`를 불러, 질문 세 개를 담은 요청 하나의 시간과 결정을 확인(비밀번호 불필요, 모델은 부르지 않음) |

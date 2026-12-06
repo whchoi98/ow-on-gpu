@@ -1,0 +1,5 @@
+Job slo-gemma-kv-fixed을 만들었습니다. 측정 노드와 이미지를 기다립니다
+파드 slo-gemma-kv-fixed-gqlz7에서 실행 중입니다. 로그: results/2026-12-05-slo-gemma-variants/kv-fixed/job.log
+tar: Removing leading `/' from member names
+끝났습니다(종료 코드 0). 결과: results/2026-12-05-slo-gemma-variants/kv-fixed
+exit=0

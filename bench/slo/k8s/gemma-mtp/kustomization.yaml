@@ -1,0 +1,35 @@
+# Gemma에 MTP assistant(google/gemma-4-31B-it-assistant)를 붙였을 때의 토큰당 시간과 TTFT를 재는 실험 구성.
+# k8s/gemma와 다른 점은 둘이다. `--speculative-config`를 더하고, KV 캐시 고정을 `--gpu-memory-utilization=0.90`으로 되돌린다.
+# 2026-12-05의 측정을 0.90에서 했고, assistant까지 올린 상태에서 7.15GiB 고정이 들어가는지는 확인하지 않았다.
+# 추측 토큰 4개는 2026-08의 PoC와 같은 값이다
+# (L40S, FP8-dynamic, v0.26.0에서 동시성 1의 TPOT 중앙값 53.5ms가 18.9ms).
+# 2026-12-05 측정(v0.33.0, 랜덤 토큰)에서는 53.7ms가 13.9ms였고 ITL p99는 60.6ms에서 66.6ms로 늘었다(docs/08-results.md 3절).
+# assistant 체크포인트가 모델 버킷의 models/gemma-4-31B-it-assistant/에 있어야 한다.
+#
+#   kubectl diff  -k bench/slo/k8s/gemma-mtp    # 바뀌는 것 확인
+#   kubectl apply -k bench/slo/k8s/gemma-mtp    # 서빙 중인 Gemma가 이 구성으로 다시 시작한다
+#   kubectl apply -k k8s/gemma                  # 되돌리기
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../../k8s/gemma
+
+patches:
+  - target:
+      kind: Deployment
+      name: vllm-gemma
+    patch: |-
+      # 인자 순서가 바뀌었으면 여기서 실패한다.
+      - op: test
+        path: /spec/template/spec/containers/0/args/11
+        value: --reasoning-parser=gemma4
+      - op: test
+        path: /spec/template/spec/containers/0/args/6
+        value: --kv-cache-memory-bytes=7675576320
+      - op: replace
+        path: /spec/template/spec/containers/0/args/6
+        value: --gpu-memory-utilization=0.90
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: '--speculative-config={"method":"mtp","model":"s3://$(MODEL_BUCKET)/models/gemma-4-31B-it-assistant","num_speculative_tokens":4}'

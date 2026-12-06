@@ -1,0 +1,27 @@
+# 스트리밍 로더의 동시성을 올렸을 때 가중치 로드 시간이 줄어드는지 보는 실험 구성.
+# k8s/qwen과 다른 점은 `--model-loader-extra-config`를 더한 것 하나다. 64는 2026-08의 PoC가 쓴 값이다.
+# Qwen은 기본값에서 가중치를 두 번에 나눠 26초쯤에 받는다(약 11.3Gbps, NIC는 20Gbps).
+# 값은 기동 로그의 `Model loading took`으로 읽는다.
+# 2026-12-05 측정에서는 64가 더 느렸다(34.92초가 42.83초, docs/08-results.md 1절). 서빙 구성에는 넣지 않는다.
+#
+#   kubectl diff  -k bench/slo/k8s/qwen-loader-concurrency    # 바뀌는 것 확인
+#   kubectl apply -k bench/slo/k8s/qwen-loader-concurrency    # 서빙 중인 파드가 이 구성으로 다시 시작한다
+#   kubectl apply -k k8s/qwen                                 # 되돌리기
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../../k8s/qwen
+
+patches:
+  - target:
+      kind: Deployment
+      name: vllm-qwen
+    patch: |-
+      # 인자 순서가 바뀌었으면 여기서 실패한다.
+      - op: test
+        path: /spec/template/spec/containers/0/args/2
+        value: --load-format=runai_streamer
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: '--model-loader-extra-config={"concurrency":64}'

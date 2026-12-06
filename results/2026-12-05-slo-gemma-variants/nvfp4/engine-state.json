@@ -1,0 +1,72 @@
+[
+ {
+  "scenario": "S1_chat",
+  "concurrency": 1,
+  "started": "12:49:08",
+  "seconds": "104",
+  "running_max": 1.0,
+  "waiting_max": 0.0,
+  "kv_usage_max": 0.02723895996698311,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 2,
+  "started": "12:50:52",
+  "seconds": "56",
+  "running_max": 2.0,
+  "waiting_max": 0.0,
+  "kv_usage_max": 0.05447791993396611,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 4,
+  "started": "12:51:48",
+  "seconds": "59",
+  "running_max": 4.0,
+  "waiting_max": 0.0,
+  "kv_usage_max": 0.10482872472141969,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 8,
+  "started": "12:52:47",
+  "seconds": "61",
+  "running_max": 8.0,
+  "waiting_max": 0.0,
+  "kv_usage_max": 0.20965744944283948,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 16,
+  "started": "12:53:48",
+  "seconds": "71",
+  "running_max": 16.0,
+  "waiting_max": 0.0,
+  "kv_usage_max": 0.43582335947172923,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 32,
+  "started": "12:54:59",
+  "seconds": "91",
+  "running_max": 32.0,
+  "waiting_max": 3.0,
+  "kv_usage_max": 0.8716467189434585,
+  "preemptions": 0.0
+ },
+ {
+  "scenario": "S1_chat",
+  "concurrency": 64,
+  "started": "12:56:30",
+  "seconds": "92",
+  "running_max": 49.0,
+  "waiting_max": 26.0,
+  "kv_usage_max": 0.9923648369789517,
+  "preemptions": 83.74870588235295
+ }
+]

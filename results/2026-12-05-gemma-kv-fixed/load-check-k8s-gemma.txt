@@ -1,0 +1,6 @@
+## compile 캐시를 복원한 기동 (k8s/gemma) 13:41:24Z
+GPU 메모리(전): 40701 MiB, 46068 MiB
+{"round": 1, "sent": 64, "ok": 64, "failed": 0, "seconds": 22.3, "prompt_tokens": 23969, "completion_tokens": 8058, "peak": {"kv_cache_usage_perc": 0.999, "num_requests_running": 44.0, "num_requests_waiting": 46.0}, "errors": []}
+{"round": 2, "sent": 64, "ok": 64, "failed": 0, "seconds": 22.5, "prompt_tokens": 23923, "completion_tokens": 8026, "peak": {"kv_cache_usage_perc": 1.0, "num_requests_running": 44.0, "num_requests_waiting": 47.0}, "errors": []}
+GPU 메모리(후): 41291 MiB, 46068 MiB
+컨테이너 재시작: 0 ready=true

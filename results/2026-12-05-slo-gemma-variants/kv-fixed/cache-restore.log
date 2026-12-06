@@ -1,0 +1,1 @@
+{"event": "cache_restore", "source": "s3://ow-on-gpu-<suffix>/vllm-cache/v0.33.0-gemma4-31b-fp8-l40s/", "objects": 522, "bytes": 90792555, "downloaded": 0, "seconds": 0.37}

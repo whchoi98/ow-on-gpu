@@ -123,6 +123,8 @@ AGENT.md의 시작값(`--gpu-memory-utilization=0.85`)으로는 엔진이 시작
 - 두 모델에 `--served-model-name`(`gemma-4-31b`, `qwen38-27b`)을 줬습니다.
 - 환경 변수 `RUNAI_STREAMER_NO_BOTO3_SESSION=0`과 `HF_HUB_OFFLINE=1`을 뒀습니다. 앞의 것은 S3 자격 증명을 boto3로 받게 하고, 뒤의 것은 Hugging Face 접근을 막습니다.
 - Qwen 노드를 Spot에서 On-Demand로 바꿨습니다(NodePool `qwen-od`).
+- 2026-12-05에 Gemma의 `--gpu-memory-utilization=0.90`을 `--kv-cache-memory-bytes=7675576320`으로 바꿨습니다. 0.90에서는 KV 캐시가 compile을 한 기동은 5.37GiB, compile 캐시를 불러온 기동은 7.15GiB로 달랐습니다. 고정한 뒤에는 두 기동 모두 7.15GiB(45,321 토큰, 5,856블록)입니다(`docs/08-results.md` 3절). 이 문서의 Gemma 기록은 0.90으로 띄운 2026-11-14의 값입니다.
+- 2026-12-05에 두 Deployment의 파드 템플릿에 `instrumentation.opentelemetry.io/inject-*: "false"`를 적었습니다. `amazon-cloudwatch-observability` 웹훅이 파드 템플릿이 바뀌는 Deployment에 자동 계측을 붙이기 때문입니다(`docs/07-bff.md`). 그날 다시 뜬 두 파드의 init 컨테이너는 `cache-restore` 하나였습니다.
 
 ## 다음 단계에 영향을 주는 점
 

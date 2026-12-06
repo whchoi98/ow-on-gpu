@@ -1,0 +1,4 @@
+HTTP 200 0.613027s
+model: gemma-4-31b
+usage: {'prompt_tokens': 21, 'total_tokens': 32, 'completion_tokens': 11, 'prompt_tokens_details': None, 'completion_tokens_details': {'reasoning_tokens': 0}}
+content: 반갑습니다, 만나서 정말 기뻐요!

@@ -1,0 +1,21 @@
+적용(concurrency 64) 12:23:23Z
+serviceaccount/qwen unchanged
+service/vllm-qwen unchanged
+deployment.apps/vllm-qwen configured
+httproute.gateway.networking.k8s.io/qwen configured
+inferenceobjective.llm-d.ai/qwen-batch configured
+inferenceobjective.llm-d.ai/qwen-interactive configured
+Ready 12:25:48Z
+되돌리기(k8s/qwen) 12:26:05Z
+serviceaccount/qwen unchanged
+service/vllm-qwen unchanged
+deployment.apps/vllm-qwen configured
+httproute.gateway.networking.k8s.io/qwen configured
+inferenceobjective.llm-d.ai/qwen-batch configured
+inferenceobjective.llm-d.ai/qwen-interactive configured
+Ready 12:28:08Z
+sleep 요청 12:28:25Z
+job.batch/qwen-sleep-manual-20261205 created
+job.batch/qwen-sleep-manual-20261205 condition met
+{"action": "sleep", "already_sleeping": false, "sleeping": true, "seconds": 31.754}
+{"is_sleeping":true}ready=false restarts=0

@@ -1,0 +1,7 @@
+## compile을 한 기동 (VLLM_CACHE_ROOT=/tmp/vllm-cache-empty) 13:38:54Z
+GPU 메모리(전): 43385 MiB, 46068 MiB
+{"round": 1, "sent": 64, "ok": 64, "failed": 0, "seconds": 23.5, "prompt_tokens": 23969, "completion_tokens": 8058, "peak": {"kv_cache_usage_perc": 0.999, "num_requests_running": 44.0, "num_requests_waiting": 57.0}, "errors": []}
+{"round": 2, "sent": 64, "ok": 64, "failed": 0, "seconds": 22.2, "prompt_tokens": 23923, "completion_tokens": 8028, "peak": {"kv_cache_usage_perc": 0.999, "num_requests_running": 44.0, "num_requests_waiting": 46.0}, "errors": []}
+GPU 메모리(후): 43387 MiB, 46068 MiB
+컨테이너 재시작: 0 ready=true
+선점: 21.0

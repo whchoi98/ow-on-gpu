@@ -1,0 +1,7 @@
+vllm:num_requests_running{engine="0",model_name="gemma-4-31b"} 0.0
+vllm:num_requests_waiting{engine="0",model_name="gemma-4-31b"} 0.0
+vllm:num_requests_waiting_by_reason{engine="0",model_name="gemma-4-31b",reason="capacity"} 0.0
+vllm:num_requests_waiting_by_reason{engine="0",model_name="gemma-4-31b",reason="deferred"} 0.0
+vllm:kv_cache_usage_perc{engine="0",model_name="gemma-4-31b"} 0.0
+vllm:cache_config_info{... num_gpu_blocks="5856" ...
+시작 2026-11-14T17:35:40Z 재시작 0

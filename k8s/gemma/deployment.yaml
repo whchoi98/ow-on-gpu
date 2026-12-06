@@ -25,6 +25,13 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: vllm-gemma
+      # 자동 계측을 받지 않는다. amazon-cloudwatch-observability 애드온의 웹훅이 파드 템플릿이 바뀌는 Deployment에
+      # inject-*: "true"를 붙여 계측 init 컨테이너와 환경 변수를 넣는다(k8s/bff/bff.yaml과 같은 이유).
+      annotations:
+        instrumentation.opentelemetry.io/inject-python: "false"
+        instrumentation.opentelemetry.io/inject-java: "false"
+        instrumentation.opentelemetry.io/inject-nodejs: "false"
+        instrumentation.opentelemetry.io/inject-dotnet: "false"
     spec:
       serviceAccountName: gemma
       automountServiceAccountToken: false
@@ -66,8 +73,10 @@ spec:
             - --language-model-only
             - --max-model-len=16384
             - --kv-cache-dtype=fp8
-            # sleep mode를 쓰지 않으므로 0.85보다 높게 시험한다. 시작하지 못하면 0.85로 낮춘다.
-            - --gpu-memory-utilization=0.90
+            # KV 캐시를 7.15GiB(5,856블록 × 1.25MiB)로 고정한다. --gpu-memory-utilization=0.90에서는 compile을 한 기동이
+            # 5.37GiB, compile 캐시를 불러온 기동이 7.15GiB로 달랐다(docs/08-results.md 3절). 이 값을 주면 vLLM이
+            # 메모리 프로파일링을 건너뛰고 --gpu-memory-utilization을 보지 않는다.
+            - --kv-cache-memory-bytes=7675576320
             - --enable-prefix-caching
             - --scheduling-policy=priority
             - --enable-auto-tool-choice

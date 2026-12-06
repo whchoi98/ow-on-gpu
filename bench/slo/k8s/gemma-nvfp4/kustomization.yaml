@@ -1,0 +1,35 @@
+# Gemma의 체크포인트를 NVFP4(nvidia/Gemma-4-31B-IT-NVFP4)로 바꿨을 때의 토큰 간격을 재는 실험 구성.
+# k8s/gemma와 다른 점은 둘이다. 모델 경로를 바꾸고, KV 캐시 고정을 `--gpu-memory-utilization=0.90`으로 되돌린다
+# (2026-12-05의 측정을 0.90에서 했다). L40S(SM 8.9)에는 FP4 네이티브 커널이 없어 폴백 커널로 실행된다.
+# 2026-08의 PoC(v0.26.0, Marlin W4A16)에서는 S1의 동시성 1에서 8까지 ITL p99가 46.1ms에서 49.1ms였다.
+# v0.33.0도 Marlin 대체 커널을 고른다. 기동 로그에 `Using MarlinNvFp4LinearKernel for NVFP4 GEMM`이 찍힌다
+# (results/2026-12-05-slo-gemma-variants/nvfp4/startup.log).
+# 체크포인트가 모델 버킷의 models/Gemma-4-31B-IT-NVFP4/에 있어야 한다.
+#
+#   kubectl diff  -k bench/slo/k8s/gemma-nvfp4    # 바뀌는 것 확인
+#   kubectl apply -k bench/slo/k8s/gemma-nvfp4    # 서빙 중인 Gemma가 이 구성으로 다시 시작한다
+#   kubectl apply -k k8s/gemma                    # 되돌리기
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../../k8s/gemma
+
+patches:
+  - target:
+      kind: Deployment
+      name: vllm-gemma
+    patch: |-
+      # 인자 순서가 바뀌었으면 여기서 실패한다.
+      - op: test
+        path: /spec/template/spec/containers/0/args/0
+        value: s3://$(MODEL_BUCKET)/models/gemma-4-31B-it-FP8-dynamic
+      - op: replace
+        path: /spec/template/spec/containers/0/args/0
+        value: s3://$(MODEL_BUCKET)/models/Gemma-4-31B-IT-NVFP4
+      - op: test
+        path: /spec/template/spec/containers/0/args/6
+        value: --kv-cache-memory-bytes=7675576320
+      - op: replace
+        path: /spec/template/spec/containers/0/args/6
+        value: --gpu-memory-utilization=0.90

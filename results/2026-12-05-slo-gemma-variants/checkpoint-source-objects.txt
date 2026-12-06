@@ -1,0 +1,24 @@
+--- 원본 Gemma-4-31B-IT-NVFP4 ---
+        1570  Gemma-4-31B-IT-NVFP4/.gitattributes
+      278886  Gemma-4-31B-IT-NVFP4/.quant_summary.txt
+        7562  Gemma-4-31B-IT-NVFP4/README.md
+       16934  Gemma-4-31B-IT-NVFP4/chat_template.jinja
+        9464  Gemma-4-31B-IT-NVFP4/config.json
+         208  Gemma-4-31B-IT-NVFP4/generation_config.json
+        3748  Gemma-4-31B-IT-NVFP4/hf_quant_config.json
+  9954637578  Gemma-4-31B-IT-NVFP4/model-00001-of-00004.safetensors
+  9977124474  Gemma-4-31B-IT-NVFP4/model-00002-of-00004.safetensors
+  9999145338  Gemma-4-31B-IT-NVFP4/model-00003-of-00004.safetensors
+  2702570418  Gemma-4-31B-IT-NVFP4/model-00004-of-00004.safetensors
+      174516  Gemma-4-31B-IT-NVFP4/model.safetensors.index.json
+        1689  Gemma-4-31B-IT-NVFP4/processor_config.json
+    32169626  Gemma-4-31B-IT-NVFP4/tokenizer.json
+        2094  Gemma-4-31B-IT-NVFP4/tokenizer_config.json
+--- 원본 gemma-4-31B-it-assistant ---
+        1570  gemma-4-31B-it-assistant/.gitattributes
+       29768  gemma-4-31B-it-assistant/README.md
+        2316  gemma-4-31B-it-assistant/config.json
+         307  gemma-4-31B-it-assistant/generation_config.json
+   939042560  gemma-4-31B-it-assistant/model.safetensors
+    32169440  gemma-4-31B-it-assistant/tokenizer.json
+         822  gemma-4-31B-it-assistant/tokenizer_config.json

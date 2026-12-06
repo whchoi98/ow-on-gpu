@@ -1,0 +1,27 @@
+# Gemma를 compile 캐시 없이 띄워, compile을 하는 기동에서 KV 캐시가 몇 블록으로 잡히는지 보는 확인용 구성.
+# k8s/gemma와 다른 점은 `VLLM_CACHE_ROOT`를 컨테이너 안의 빈 경로로 바꾼 것 하나다. vLLM은 compile 캐시를
+# `$VLLM_CACHE_ROOT/torch_compile_cache`에서 찾으므로, initContainer가 hostPath에 내려받은 캐시를 쓰지 못하고 compile을 한다.
+# hostPath의 캐시는 건드리지 않는다. 값은 기동 로그의 `torch.compile took`과 `GPU KV cache size`,
+# 지표 `vllm:cache_config_info`의 `num_gpu_blocks`로 읽는다.
+#
+#   kubectl diff  -k bench/slo/k8s/gemma-no-compile-cache    # 바뀌는 것 확인
+#   kubectl apply -k bench/slo/k8s/gemma-no-compile-cache    # 서빙 중인 Gemma가 이 구성으로 다시 시작한다
+#   kubectl apply -k k8s/gemma                               # 되돌리기
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../../k8s/gemma
+
+patches:
+  - target:
+      kind: Deployment
+      name: vllm-gemma
+    patch: |-
+      # 환경 변수 순서가 바뀌었으면 여기서 실패한다.
+      - op: test
+        path: /spec/template/spec/containers/0/env/2/name
+        value: VLLM_CACHE_ROOT
+      - op: replace
+        path: /spec/template/spec/containers/0/env/2/value
+        value: /tmp/vllm-cache-empty

@@ -1,0 +1,8 @@
+적용 12:21:13Z
+serviceaccount/gemma unchanged
+service/vllm-gemma unchanged
+deployment.apps/vllm-gemma configured
+httproute.gateway.networking.k8s.io/gemma configured
+inferenceobjective.llm-d.ai/gemma-batch configured
+inferenceobjective.llm-d.ai/gemma-interactive configured
+Ready 12:22:31Z

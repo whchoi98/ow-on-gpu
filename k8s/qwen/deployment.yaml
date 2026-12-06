@@ -25,6 +25,13 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: vllm-qwen
+      # 자동 계측을 받지 않는다. amazon-cloudwatch-observability 애드온의 웹훅이 파드 템플릿이 바뀌는 Deployment에
+      # inject-*: "true"를 붙여 계측 init 컨테이너와 환경 변수를 넣는다(k8s/bff/bff.yaml과 같은 이유).
+      annotations:
+        instrumentation.opentelemetry.io/inject-python: "false"
+        instrumentation.opentelemetry.io/inject-java: "false"
+        instrumentation.opentelemetry.io/inject-nodejs: "false"
+        instrumentation.opentelemetry.io/inject-dotnet: "false"
     spec:
       serviceAccountName: qwen
       automountServiceAccountToken: false
