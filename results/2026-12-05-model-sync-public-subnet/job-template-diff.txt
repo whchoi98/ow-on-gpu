@@ -1,0 +1,15 @@
+@@ -1,6 +1,12 @@
+ {
+  "nodeSelector": {
+-  "karpenter.sh/nodepool": "system"
++  "karpenter.sh/nodepool": "model-sync"
+  },
+- "tolerations": null
++ "tolerations": [
++  {
++   "effect": "NoSchedule",
++   "key": "ow-on-gpu/model-sync",
++   "operator": "Exists"
++  }
++ ]
+ }

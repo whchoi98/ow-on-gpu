@@ -10,7 +10,7 @@
 |---|---|
 | `model-sync/sync.py` | Hugging Face 저장소의 파일을 S3로 스트리밍 적재(`s5cmd pipe`). s5cmd가 EKS Pod Identity를 쓰지 못해 에이전트에서 자격 증명을 직접 받음 |
 | `model-sync/models.json` | 적재할 저장소 목록 |
-| `model-sync/job.yaml`, `params.env`, `kustomization.yaml` | Job 매니페스트와 값 |
+| `model-sync/job.yaml`, `params.env`, `kustomization.yaml` | Job 매니페스트와 값. Job은 `k8s/model-sync`의 NodePool(Public 서브넷)에서 돌아 Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않음 |
 | `model-sync/README.md` | 적재 방법과 확인 |
 | `cache-publish/cache-publish.py`, `jobs.yaml` | 노드의 hostPath에 있는 compile 캐시를 S3에 게시 |
 

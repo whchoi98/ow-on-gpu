@@ -1,0 +1,39 @@
+# model-sync NodePool의 노드에서 밖으로 나갈 때 보이는 IP를 확인하는 일회성 파드. IP는 출력하지 않고 sha256만 낸다.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: egress-check
+  namespace: model-jobs
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  nodeSelector:
+    karpenter.sh/nodepool: model-sync
+  tolerations:
+    - key: ow-on-gpu/model-sync
+      operator: Exists
+      effect: NoSchedule
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: check
+      image: public.ecr.aws/docker/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+      command:
+        - python3
+        - -c
+        - |
+          import hashlib, urllib.request
+          ip = urllib.request.urlopen("https://checkip.amazonaws.com", timeout=15).read().decode().strip()
+          print(hashlib.sha256(ip.encode()).hexdigest())
+      resources:
+        requests: {cpu: 100m, memory: 64Mi}
+        limits: {memory: 64Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]

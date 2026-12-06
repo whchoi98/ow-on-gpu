@@ -1,0 +1,15 @@
+적용(k8s/model-sync) 14:13:28Z
+ec2nodeclass.karpenter.k8s.aws/model-sync created
+nodepool.karpenter.sh/model-sync created
+기존 Job 삭제 14:14:06Z
+job.batch "model-sync" deleted from model-jobs namespace
+적용(jobs/model-sync) 14:14:07Z
+serviceaccount/model-sync unchanged
+configmap/model-sync-config-b8bbg9mc42 unchanged
+configmap/model-sync-params-b2fh5k4644 unchanged
+job.batch/model-sync created
+Job 완료 14:15:17Z
+pod/egress-check created
+pod "egress-check" deleted from model-jobs namespace
+노드 남아 있음 14:20:19Z (c7i-flex.2xlarge, NodeClaim 1)
+노드 회수 확인 14:22:34Z (model-sync NodePool의 노드 0, NodeClaim 0. 20초 간격으로 확인)

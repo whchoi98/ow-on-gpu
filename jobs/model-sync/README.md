@@ -20,13 +20,15 @@
 - 끝나면 S3의 객체 목록을 기대값(경로와 크기)과 비교하고, 다르면 Job이 실패합니다.
 - 다시 실행하면 같은 크기로 이미 올라간 파일은 건너뜁니다. 건너뛴 파일의 내용은 다시 확인하지 않습니다.
 - AWS 권한은 `model-jobs/model-sync` ServiceAccount에 연결된 쓰기 역할(EKS Pod Identity)만 씁니다. s5cmd 2.3.0의 AWS SDK가 Pod Identity를 지원하지 않아, 스크립트가 Pod Identity 에이전트에서 임시 자격 증명을 받아 s5cmd에 넘깁니다.
-- Job은 system NodePool에서 실행합니다. 8 vCPU On-Demand 노드 한 대가 뜨고, Job이 끝난 뒤 30분 동안 비어 있으면 회수됩니다.
+- Job은 전용 NodePool `model-sync`(`k8s/model-sync`)에서 실행합니다. eks-vpc의 Public 서브넷에 퍼블릭 IP가 붙은 8 vCPU On-Demand 노드 한 대가 뜨고, Job이 끝난 뒤 5분 동안 비어 있으면 회수됩니다(2026-12-05 변경, `docs/decisions/ADR-003-model-sync-on-public-subnet.md`. 그 전에는 system NodePool).
+- Hugging Face에서 받는 트래픽은 인터넷 게이트웨이로 나가 NAT 게이트웨이를 지나지 않습니다. NAT 게이트웨이는 처리한 데이터 1GB에 0.059 USD가 붙습니다(서울, 2026-12-05 조회). S3로 올리는 트래픽은 Public 서브넷의 라우팅 테이블에도 연결된 S3 게이트웨이 엔드포인트를 탑니다.
 
 ## 실행
 
 ```bash
 export KUBECONFIG=~/my-project/ow-on-gpu/infra/terraform/.kubeconfig
 
+kubectl apply -k k8s/model-sync      # 전용 NodePool. 한 번만 적용하면 됨
 kubectl apply -k jobs/model-sync
 kubectl -n model-jobs logs -f job/model-sync
 kubectl -n model-jobs wait --for=condition=complete job/model-sync --timeout=60m
@@ -94,3 +96,20 @@ Decider를 v2로 바꾸려고 `strands-decider-12B-gemma4-v2-2611`을 더해 다
 | 재시도 | 0회 |
 
 - 전체 시간을 정한 파일은 23.92GB의 `model.safetensors`였고 76.1MB/s로 314.5초 걸렸습니다. 나머지 12개는 각각 2.2초 안에 끝났습니다.
+
+## 실행 결과 (2026-12-05)
+
+Job을 Public 서브넷의 전용 NodePool로 옮긴 뒤 다시 실행했습니다. 원시 자료는 `results/2026-12-05-model-sync-public-subnet/`에 있습니다.
+
+| 항목 | 값 |
+|---|---|
+| Job 시작부터 완료까지 | 1분 10초 (14:14:07Z에서 14:15:17Z) |
+| 노드 | c7i-flex.2xlarge On-Demand, Public 서브넷(ap-northeast-2d), 퍼블릭 IP 있음 |
+| 올린 객체 | 0개. 45개(94,068,318,028바이트)가 이미 있어 모두 건너뜀. 기대값과 일치 |
+| 그 서브넷의 경로 | 기본 경로는 인터넷 게이트웨이, S3 prefix list는 게이트웨이 엔드포인트, NAT 경로 없음 |
+| 출구 주소 | 노드의 퍼블릭 IP와 같음. NAT 게이트웨이 4개의 주소와 다름 |
+| 노드 회수 | 14:22:34Z에 노드와 NodeClaim이 없음을 확인(20초 간격으로 확인). 14:20:19Z에는 남아 있었음 |
+
+- 출구 주소는 같은 노드에 일회성 파드를 띄워 확인했습니다(`egress-check-pod.yaml`). 주소는 남기지 않고 sha256으로만 비교했습니다.
+- 받을 파일이 없어 실제 전송은 하지 않았습니다. 전송 속도와 줄어든 NAT 요금은 다음 적재에서 확인합니다.
+- 지금까지 Hugging Face에서 NAT 게이트웨이를 거쳐 받은 양은 98.9GB(2026-11-14에 74.9GB, 2026-11-24에 23.97GB)이고, 데이터 처리 요금으로 5.8 USD입니다.

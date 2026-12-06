@@ -1,0 +1,60 @@
+# 적재 Job(jobs/model-sync) 전용 노드. 퍼블릭 서브넷에 퍼블릭 IP를 붙여 띄운다.
+# Hugging Face에서 받는 트래픽이 NAT 게이트웨이가 아닌 인터넷 게이트웨이로 나가므로 NAT 데이터 처리 요금(GB당 $0.059)이 붙지 않는다.
+# S3로 올리는 트래픽은 퍼블릭 서브넷의 라우팅 테이블에도 연결된 S3 게이트웨이 엔드포인트를 탄다.
+# 노드 보안 그룹의 인바운드는 보안 그룹 참조뿐이라 인터넷에서 들어오는 경로는 없다(docs/decisions/ADR-003).
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: model-sync
+spec:
+  role: KarpenterNodeRole-ow-on-gpu
+  amiSelectorTerms:
+    - alias: al2023@v20261107
+  # eks-vpc의 Public 서브넷만 고른다. 두 태그는 CDK 스택(EksVpcStack)이 붙인다. 한 항목 안의 태그는 모두 맞아야 한다.
+  subnetSelectorTerms:
+    - tags:
+        aws:cloudformation:stack-name: EksVpcStack
+        aws-cdk:subnet-type: Public
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: ow-on-gpu
+  associatePublicIPAddress: true
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: model-sync
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: model-sync
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m"]
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["6"]
+        - key: karpenter.k8s.aws/instance-cpu
+          operator: In
+          values: ["8"]
+      # 퍼블릭 IP가 붙는 노드이므로 적재 Job 말고는 올라오지 못하게 한다.
+      taints:
+        - key: ow-on-gpu/model-sync
+          value: "true"
+          effect: NoSchedule
+  limits:
+    cpu: "8"
+  # Job이 끝나면 노드를 오래 두지 않는다.
+  disruption:
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 5m

@@ -18,8 +18,13 @@ spec:
       serviceAccountName: model-sync
       automountServiceAccountToken: false
       restartPolicy: Never
+      # 퍼블릭 서브넷의 전용 노드에서 돈다(k8s/model-sync). Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않는다.
       nodeSelector:
-        karpenter.sh/nodepool: system
+        karpenter.sh/nodepool: model-sync
+      tolerations:
+        - key: ow-on-gpu/model-sync
+          operator: Exists
+          effect: NoSchedule
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -36,7 +41,7 @@ spec:
                 name: model-sync-params
           resources:
             # 파일 8개를 동시에 받으며 해시 계산, TLS, 멀티파트 업로드를 함께 한다.
-            # system NodePool은 4 또는 8 vCPU만 허용하므로 6을 요청하면 8 vCPU 인스턴스가 뜬다.
+            # model-sync NodePool은 8 vCPU 인스턴스만 허용한다.
             requests:
               cpu: "6"
               memory: 4Gi

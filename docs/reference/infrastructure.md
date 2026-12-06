@@ -22,6 +22,7 @@ The runtime layer is one Amazon EKS 1.37 cluster in ap-northeast-2. Karpenter pr
 | BFF pods | `k8s/bff/bff.yaml` | Graviton NodePool, Deployment, Service, Ingress for the internal ALB |
 | Metrics collector | `k8s/observability/collector.yaml` | Prometheus agent that remote-writes to Amazon Managed Service for Prometheus |
 | Model jobs | `jobs/model-sync/job.yaml` | Jobs that load weights and publish compile caches to S3 |
+| Model-sync NodePool | `k8s/model-sync/nodepool.yaml` | A node in a Public subnet for the model-sync Job, so that the Hugging Face download bypasses the NAT gateways |
 
 ### 3. Key Decisions
 - FP8 checkpoints on L40S, because the GPU cannot run NVFP4 (`AGENT.md`, confirmed decisions).
@@ -64,6 +65,7 @@ No ADR has been written yet. The confirmed decisions are recorded in `AGENT.md`.
 | BFF pods | `k8s/bff/bff.yaml` | Graviton NodePool, Deployment, Service, 내부 ALB의 Ingress |
 | Metrics collector | `k8s/observability/collector.yaml` | Amazon Managed Service for Prometheus로 보내는 Prometheus agent |
 | Model jobs | `jobs/model-sync/job.yaml` | 가중치를 적재하고 compile 캐시를 S3에 게시하는 Job |
+| Model-sync NodePool | `k8s/model-sync/nodepool.yaml` | 적재 Job용 Public 서브넷 노드. Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않음 |
 
 ### 3. 주요 결정
 - L40S는 NVFP4를 쓸 수 없어 FP8 체크포인트를 씁니다(`AGENT.md`의 확정된 결정).
