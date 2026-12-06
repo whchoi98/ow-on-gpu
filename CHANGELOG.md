@@ -15,12 +15,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
+### Added
+
+- Add comparison measurements of Gemma with the MTP assistant and with the NVFP4 checkpoint at S1, and of the weight load of both models with a loader concurrency of 64 (`docs/08-results.md`)
+
 ### Changed
 
 - Move the Decider to Strands Decider v2 12B (`strands-decider-12B-gemma4-v2-2611`) on one g6e.xlarge node, served from an image built from the upstream Dockerfile at v0.4.0 with `k8s/decider/install.sh` (ADR-002)
 - Load three repositories in the model sync Job: the Decider v2 checkpoint holds the full weights, so the v1 checkpoint and its base model are no longer loaded
 - Show the Decider v2 name, node and measured values on the page, in the infographics and in the three blog drafts
 - Update the estimated fixed cost to about 11.35 USD per hour for the price of the new Decider node
+- Run the model sync Job on the dedicated `model-sync` NodePool in the public subnets instead of the system NodePool, so downloads from Hugging Face bypass the NAT gateways and uploads go through the S3 gateway endpoint (ADR-003)
+- Fix the Gemma KV cache at 7.15 GiB with `--kv-cache-memory-bytes` instead of `--gpu-memory-utilization 0.90`
+- Show the model sync NodePool and the fixed Gemma KV cache on the page and in the infographics
+
+### Removed
+
+- Remove the working folders of the three blog drafts from the repository; the drafts are kept outside it
+
+### Fixed
+
+- Show the masking characters in the password field of the sign-in page: the `@font-face` rules of NanumSquareOTF carry a `unicode-range` of the characters the typeface draws, so `•`, Hanja and the Hangul syllables it leaves blank are drawn with a fallback font
 
 ## [1.1.0] - 2026-11-17
 
@@ -61,7 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Remove the ECS Fargate service, the Terraform-managed ALB and the NLB of the wake API
 
-[Unreleased]: https://github.com/whchoi98/ow-on-gpu/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/whchoi98/ow-on-gpu/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/whchoi98/ow-on-gpu/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/whchoi98/ow-on-gpu/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/whchoi98/ow-on-gpu/releases/tag/v1.0.0
 
@@ -77,12 +95,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
+### Added
+
+- Gemma에 MTP assistant를 붙인 구성과 NVFP4 체크포인트 구성의 S1 비교 측정, 두 모델의 로더 동시성 64 가중치 로드 비교 측정 추가(`docs/08-results.md`)
+
 ### Changed
 
 - Decider를 g6e.xlarge 노드 1대의 Strands Decider v2 12B(`strands-decider-12B-gemma4-v2-2611`)로 교체. 이미지는 업스트림 v0.4.0의 Dockerfile을 `k8s/decider/install.sh`로 빌드(ADR-002)
 - 모델 적재 Job이 저장소 3개를 올리도록 변경. Decider v2 체크포인트는 가중치를 모두 담고 있어 v1 체크포인트와 그 기반 모델을 올리지 않음
 - 화면, 인포그래픽, 블로그 원고 3편의 Decider 이름, 노드, 측정값을 v2 값으로 변경
 - 새 Decider 노드의 가격을 반영해 고정 비용 추정을 시간당 약 11.35달러로 변경
+- 모델 적재 Job을 system NodePool 대신 Public 서브넷의 전용 NodePool `model-sync`에서 실행하도록 변경. Hugging Face에서 받는 트래픽이 NAT 게이트웨이를 지나지 않고 S3 업로드는 S3 게이트웨이 엔드포인트를 사용(ADR-003)
+- Gemma의 KV 캐시를 `--gpu-memory-utilization 0.90` 대신 `--kv-cache-memory-bytes`로 7.15GiB에 고정
+- 화면과 인포그래픽에 적재 Job의 NodePool과 고정한 Gemma KV 캐시를 반영
+
+### Removed
+
+- 블로그 원고 3편의 작업 폴더를 저장소에서 제거. 원고는 저장소 밖에서 관리
+
+### Fixed
+
+- 로그인 화면의 비밀번호 입력창에 가림 문자가 보이지 않던 문제 수정. 나눔스퀘어OTF의 `@font-face`에 글꼴이 그리는 글자만 담은 `unicode-range`를 넣어 `•`, 한자, 글꼴이 비워 둔 한글 음절을 대체 글꼴이 그리도록 변경
 
 ## [1.1.0] - 2026-11-17
 
@@ -123,6 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - ECS Fargate 서비스, Terraform이 만든 ALB, 깨우기 API의 NLB 제거
 
-[Unreleased]: https://github.com/whchoi98/ow-on-gpu/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/whchoi98/ow-on-gpu/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/whchoi98/ow-on-gpu/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/whchoi98/ow-on-gpu/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/whchoi98/ow-on-gpu/releases/tag/v1.0.0
