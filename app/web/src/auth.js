@@ -16,7 +16,11 @@ async function loadConfig() {
   return config;
 }
 
-export async function signIn(email, password) {
+// 사용자 풀은 이메일 형식의 ID만 받고, 이 설정은 풀을 다시 만들어야 바뀐다.
+// @ 없이 입력한 짧은 ID에는 이 도메인을 붙여 보낸다. 짧은 ID로 쓸 계정은 <ID>@example.com으로 만든다.
+const SHORT_ID_DOMAIN = 'example.com';
+
+export async function signIn(id, password) {
   const { region, userPoolClientId } = await loadConfig();
   let response;
   try {
@@ -29,7 +33,7 @@ export async function signIn(email, password) {
       body: JSON.stringify({
         AuthFlow: 'USER_PASSWORD_AUTH',
         ClientId: userPoolClientId,
-        AuthParameters: { USERNAME: email, PASSWORD: password },
+        AuthParameters: { USERNAME: id.includes('@') ? id : `${id}@${SHORT_ID_DOMAIN}`, PASSWORD: password },
       }),
     });
   } catch {
@@ -41,14 +45,15 @@ export async function signIn(email, password) {
   if (!response.ok || !data.AuthenticationResult) {
     const type = String(data.__type || '');
     if (type.includes('NotAuthorizedException') || type.includes('UserNotFoundException')) {
-      throw new Error(tr('이메일 또는 비밀번호가 맞지 않습니다.', 'The email or password is incorrect.'));
+      throw new Error(tr('아이디 또는 비밀번호가 맞지 않습니다.', 'The ID or password is incorrect.'));
     }
     if (type.includes('TooManyRequestsException') || type.includes('LimitExceededException')) {
       throw new Error(tr('로그인 시도가 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.', 'Too many sign-in attempts. Try again in a moment.'));
     }
     throw new Error(data.message || tr('로그인하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.', 'Could not sign in. Try again in a moment.'));
   }
-  return { email, token: data.AuthenticationResult.AccessToken };
+  // 화면에 보이는 계정은 입력한 그대로 둔다.
+  return { email: id, token: data.AuthenticationResult.AccessToken };
 }
 
 export function loadSession() {

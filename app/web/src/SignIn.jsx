@@ -57,10 +57,13 @@ export default function SignIn({ notice, onSignedIn }) {
         <form className="signin__form" onSubmit={submit} aria-labelledby="signin-title">
           <h2 id="signin-title">{tr('로그인', 'Sign in')}</h2>
           <label className="field">
-            <span>{tr('이메일', 'Email')}</span>
+            <span>{tr('아이디 또는 이메일', 'ID or email')}</span>
+            {/* 이메일 전용 입력 칸으로 두면 브라우저가 @ 없는 ID의 제출을 막는다. 휴대폰 자판이 첫 글자를 대문자로 바꾸지 않게 한다. */}
             <input
               id="email"
-              type="email"
+              type="text"
+              autoCapitalize="none"
+              spellCheck={false}
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}

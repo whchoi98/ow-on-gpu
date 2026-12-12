@@ -5,6 +5,7 @@
 #
 # 비밀번호는 프롬프트로 받거나 환경 변수 USER_PASSWORD로 넘긴다. 파일과 Terraform state에는 남기지 않는다.
 # 같은 이메일로 다시 실행하면 비밀번호만 바꾼다.
+# 짧은 ID로 로그인할 사용자는 <ID>@example.com으로 만든다. 로그인 화면이 @ 없는 ID에 이 도메인을 붙여 보낸다.
 set -euo pipefail
 cd "$(dirname "$0")"
 

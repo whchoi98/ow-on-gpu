@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Accept a short ID without `@` on the sign-in page and send it to Cognito as `<ID>@example.com`, because the user pool takes only email-format usernames
+
 ## [1.2.0] - 2026-12-06
 
 ### Added
@@ -94,6 +98,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html)을 따릅니다.
 
 ## [Unreleased]
+
+### Added
+
+- 로그인 화면에서 `@` 없는 짧은 ID 입력 지원. 사용자 풀이 이메일 형식의 ID만 받으므로 Cognito에는 `<ID>@example.com`으로 전송
 
 ## [1.2.0] - 2026-12-06
 

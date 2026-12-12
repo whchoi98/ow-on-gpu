@@ -106,13 +106,14 @@ EKS: BFF 파드 2개 (네임스페이스 app, Graviton NodePool app, arm64)
 CloudFront 주소는 누구나 열 수 있어서, `/v1/*` 요청에는 Cognito 로그인을 요구합니다.
 
 - 정적 페이지가 브라우저에서 Cognito의 `InitiateAuth`(`USER_PASSWORD_AUTH`)를 직접 부릅니다. 비밀번호는 BFF를 거치지 않습니다.
+- 사용자 풀은 이메일 형식의 ID만 받습니다(`username_attributes`). 이 설정은 풀을 다시 만들어야 바뀝니다. 그래서 로그인 화면이 `@` 없이 입력한 짧은 ID에 `@example.com`을 붙여 Cognito에 보냅니다(2026-12-12). 이메일로 입력한 ID는 그대로 보냅니다.
 - 받은 액세스 토큰은 `sessionStorage`에만 두고 `Authorization: Bearer` 헤더로 보냅니다. 탭을 닫으면 사라집니다. 유효 시간은 60분이고, 만료되면 다시 로그인합니다.
 - BFF는 사용자 풀의 공개 키(JWKS)로 RS256 서명을 확인하고 발급자, 만료 시각, `token_use=access`, 앱 클라이언트 ID를 확인합니다. AWS 자격 증명은 쓰지 않습니다.
 - `/healthz`(ALB 상태 확인)만 토큰 없이 열려 있습니다. 이 경로는 CloudFront에서 닿지 않습니다.
 - 인증 설정(`COGNITO_ISSUER`, `COGNITO_CLIENT_ID`)이 없으면 BFF는 뜨지 않습니다.
 - 사용자 풀은 가입을 막았습니다. 앱 클라이언트 ID가 정적 페이지에 드러나므로 열어 두면 누구나 계정을 만들 수 있습니다.
 
-사용자는 `app/bff/create-user.sh <이메일>`로 만듭니다. 비밀번호는 프롬프트나 환경 변수로 받아 Cognito에만 저장하고, 코드와 Terraform state에는 남기지 않습니다. 데모 사용자 한 명을 만들어 두었습니다.
+사용자는 `app/bff/create-user.sh <이메일>`로 만듭니다. 비밀번호는 프롬프트나 환경 변수로 받아 Cognito에만 저장하고, 코드와 Terraform state에는 남기지 않습니다. 짧은 ID로 로그인할 사용자는 `<ID>@example.com`으로 만듭니다. 이 주소로는 메일을 보내지 않습니다(초대 메일을 끄고, 비밀번호 복구는 관리자만 합니다). 데모 사용자는 두 명이고 한 명은 이메일로, 한 명은 짧은 ID로 로그인합니다.
 
 인증은 BFF에서 합니다. 로그인하지 않은 요청도 CloudFront와 ALB를 지나 BFF까지는 도달하고, 거기서 401을 받습니다. 그 앞에서 막는 장치는 WAF의 속도 제한뿐입니다.
 
