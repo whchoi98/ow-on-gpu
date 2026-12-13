@@ -43,7 +43,8 @@ for ST_ROOT in $ST_ROOTS; do
     done
 done
 # 새 최상위 디렉터리가 생기면 소스인지 아닌지 정해야 한다
-ST_NON_SOURCE="docs blog results reference source-doc scripts tools"
+# PPT는 발표 덱의 작업 폴더다. 추적하지 않는다(.gitignore)
+ST_NON_SOURCE="docs blog results reference source-doc scripts tools PPT"
 ST_UNKNOWN=""
 for ST_DIR in */; do
     ST_DIR="${ST_DIR%/}"
@@ -231,7 +232,7 @@ assert_eq "만든 문서와 도구에 계정 ID, CloudFront 도메인, 이메일
 
 # --- .gitignore와 .env.example ---
 ST_IGNORE=$(cat .gitignore)
-for ST_RULE in ".env" "*.tfstate" ".kubeconfig" "node_modules/" ".claude/settings.local.json" ".terraform/"; do
+for ST_RULE in ".env" "*.tfstate" ".kubeconfig" "node_modules/" ".claude/settings.local.json" ".terraform/" "PPT/"; do
     printf '%s\n' "$ST_IGNORE" | grep -qxF -- "$ST_RULE" && pass ".gitignore: $ST_RULE" || fail ".gitignore: $ST_RULE" "규칙 없음"
 done
 grep -qE '^USER_PASSWORD=' .env.example && fail ".env.example: 데모 계정 비밀번호 자리를 두지 않음" "USER_PASSWORD= 줄이 있음" \
